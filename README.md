@@ -1,0 +1,204 @@
+# Free Chat
+
+A private team app: people create an account, then chat (one-to-one and groups), share files, and post photos and videos to a team feed.
+
+- **Login or create account** is the only thing you see before signing in. Sign-up asks for name, username, password, company, role, joining date, gender, an optional profile photo, and whether the account is public or private.
+- **Chats:** direct and group chats, with:
+  - replies, reactions, edit/delete, forwarding, typing indicator, seen ticks and voice notes;
+  - photos, videos and any kind of document, up to 100 MB each;
+  - a pinned message per chat, unsent drafts kept per chat, a shared media/files tab, mute and pin.
+- **Public and private accounts:** anyone can message a public account. A private account gets new chats as *message requests* and group adds as *invites*, and can accept, decline or block.
+- **Status:** Active, Away or Do not disturb, plus a short custom status such as "In a meeting".
+- **Blocking:** stops direct messages both ways. Shared group chats aren't affected.
+- **Feed:** photo/video/text posts with *Everyone*, *Selected people* or *Only me* visibility, likes (double-tap a photo), comments, and announcements that admins pin to the top.
+- **People:** team directory with profiles, who is online and who joined recently.
+- **Admin:** the first account is the admin. Admins can make other admins, deactivate or reactivate accounts, and pin feed posts.
+- **Look:** purple-and-black theme (with a light theme option) and animated illustrations. They are drawn in code, so there are no image or video files to host.
+- **Installable** on phones and desktops (PWA), with desktop notifications.
+
+Stack: React + Vite + Tailwind, Supabase (Auth, Postgres, Storage, Realtime, one Edge Function), hosted on Cloudflare Pages.
+
+---
+
+## Safe for a shared Supabase project
+
+Everything this app creates is prefixed, so nothing collides with your other apps:
+
+| What | Name |
+|---|---|
+| Tables, functions, policies | `fc_…` |
+| Storage buckets | `fc-avatars` (public), `fc-chat` (private), `fc-feed` (private) |
+| Edge Function | `fc-signup` |
+
+There is **no trigger on `auth.users`**, and no Auth settings need changing. Accounts are created as `username@freechat.local` by the `fc-signup` function, already confirmed, so your other apps' email-confirmation setup doesn't matter.
+
+Every table has Row Level Security:
+- people only see the chats they belong to and the posts shared with them;
+- users of your other apps see nothing here unless they sign up in this app.
+
+---
+
+## Setup (about 10 minutes)
+
+### 1. Create the database objects
+
+Supabase Dashboard → **SQL Editor** → New query → paste all of [supabase/schema.sql](supabase/schema.sql) → **Run**.
+
+It is safe to run again after an update.
+
+Also check **Storage → Settings**: the global upload size limit must be **at least 100 MB**, because any photo, video or file can be up to 100 MB. Supabase's default is 50 MB.
+
+### 2. Deploy the sign-up function
+
+```bash
+npx supabase login
+npx supabase functions deploy fc-signup --no-verify-jwt --project-ref <your-project-ref>
+```
+
+`--no-verify-jwt` is required, because people call it before they have an account. Your project ref is in the dashboard URL: `supabase.com/dashboard/project/<ref>`.
+
+Optional secrets (Dashboard → Edge Functions → Secrets):
+
+| Secret | What it does |
+|---|---|
+| `FC_INVITE_CODE` | If set, sign-up asks for this code, so only people you give it to can join. **Recommended.** |
+| `FC_ALLOWED_ORIGIN` | Your app's address, e.g. `https://chat.yourcompany.com`. Default `*`. |
+| `FC_SERVICE_ROLE_KEY` | Only if your project has the legacy API keys turned off: put the `sb_secret_…` key here. |
+
+### 3. Point the app at your project
+
+```bash
+cp .env.example .env
+```
+
+Fill in the values from Dashboard → Project Settings → API:
+
+```
+VITE_SUPABASE_URL=https://<ref>.supabase.co
+VITE_SUPABASE_ANON_KEY=<anon / publishable key>
+VITE_APP_NAME=Free Chat
+```
+
+Only the public anon/publishable key goes here. **Never put the service_role / secret key in `.env`** — it would be visible to anyone using the app.
+
+### 4. Run it locally
+
+```bash
+npm install
+npm run dev
+```
+
+Open http://localhost:5173.
+
+**The first account you create becomes the admin.**
+
+### Updating from an earlier version
+
+1. Re-run [supabase/schema.sql](supabase/schema.sql) in the SQL Editor. It adds the new columns, tables and functions and keeps all existing data.
+2. Redeploy the sign-up function (the command in step 2), because it now saves the account type.
+3. Raise the Storage upload limit to at least 100 MB, as described in step 1.
+4. Rebuild and redeploy the app.
+
+Existing accounts stay public. People can switch to private in Settings → Privacy.
+
+---
+
+## Deploy to Cloudflare Pages
+
+### Option A: Git (recommended)
+
+Push this folder to a GitHub/GitLab repo, then in Cloudflare → Workers & Pages → Create → Pages → Connect to Git:
+
+| Setting | Value |
+|---|---|
+| Framework preset | None (or Vite) |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+| Environment variables | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_APP_NAME`, and `NODE_VERSION` = `20` |
+
+The `VITE_…` values are built into the app, so after changing them, redeploy.
+
+### Option B: from your computer
+
+```bash
+npx wrangler login
+npm run deploy
+```
+
+This builds with your local `.env` and uploads `dist` to a Pages project called `free-chat`.
+
+### Then
+
+- **Custom domain (optional):** Pages project → Custom domains. Then set `FC_ALLOWED_ORIGIN` to that address.
+- **Rocket Loader:** keep it off for this site (Speed → Optimization). It can break modern JavaScript apps.
+- **Headers:** [public/_headers](public/_headers) already sets security headers (CSP, frame blocking) and caching. Cloudflare Pages serves `index.html` for every app route automatically.
+
+---
+
+## Limits
+
+| | Limit |
+|---|---|
+| Any photo, video or file (chat and feed) | 100 MB |
+| Photo compression | Photos up to 40 MB are compressed before upload, so they're usually well under 1 MB. Bigger ones are sent as they are. |
+| Attachments per message / per post | 10 |
+| Voice note | 5 minutes |
+| Forward a message | up to 10 chats at once |
+| Custom status | 80 characters |
+
+The limits are in [src/lib/config.ts](src/lib/config.ts). The bucket limits in `schema.sql` enforce them on the server too, so change both if you change them.
+
+---
+
+## Everyday use
+
+- **Visibility of a post:** *Everyone* (whole team), *Selected* (only the people you pick, and you), *Only me* (a private note). You can change it later from the post's ⋯ menu.
+- **Sharing files:**
+  - attach with the paper-clip button, or drag and drop / paste them into a chat;
+  - photos and videos show inline, other files show as download cards;
+  - choosing **Document** in the paper-clip menu sends a photo as a file, uncompressed.
+- **Private account:** Settings → *Privacy*. First messages from someone new wait under *Requests* in Chats until you accept, and they can't see that you've read them until then. If someone adds you to a group, you get an invite to join instead.
+- **Blocking:** from the ⋯ menu on someone's profile, the chat's info panel, or a message request. Unblock in Settings → *Privacy*.
+- **Status:** Settings → *Your status*. *Do not disturb* silences message sounds and pop-ups.
+- **Message actions:** hover a message (long-press on a phone) to reply, react, forward, pin it to the top of the chat or copy it. Text you haven't sent stays in the box when you switch chats.
+- **Announcements:** admins can pin a post shared with *Everyone* to the top of the feed from the post's ⋯ menu.
+- **Admins:** Settings → *Admin · Members*, or the ⋯ menu on someone's profile, to make someone admin or deactivate them. Deactivated people can't use the app any more, and their past messages stay.
+- **Install:** Settings → Install the app. On iPhone, use Share → *Add to Home Screen* in Safari.
+
+---
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| "Sign-up isn't set up yet" / sign-up fails | `fc-signup` isn't deployed, or was deployed without `--no-verify-jwt`. Redeploy with the command above. |
+| "Invite code required" | `FC_INVITE_CODE` is set: ask the admin for the code, or remove the secret. |
+| Blank page after deploy | The `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` build variables are missing. Add them and redeploy. |
+| Messages only appear after a refresh | Realtime is off for the project, or the `fc_` tables aren't in the `supabase_realtime` publication. Re-run `schema.sql`; it adds them. The app falls back to refreshing every 20 s until live updates work. |
+| Upload fails for large files | Raise the global limit in Storage → Settings to at least 100 MB, then re-run `schema.sql` so the buckets allow 100 MB too. |
+| "You can't message … right now" | One of you blocked the other, or they declined your message request. |
+| New accounts are public even when *Private* was chosen | `fc-signup` is from an older version. Redeploy it (step 2). |
+| Errors such as "column … does not exist" or "function fc_… does not exist" | The database is from an older version. Re-run `schema.sql`. |
+| Forgot a password | Usernames have no email, so there is no reset email. Set a new one in the SQL Editor (see below), then the person can change it in Settings → Change password. |
+
+Set a new password for someone (replace both values):
+
+```sql
+update auth.users
+   set encrypted_password = extensions.crypt('NewPassword123', extensions.gen_salt('bf'))
+ where email = 'their_username@freechat.local';
+```
+
+---
+
+## Project layout
+
+```
+supabase/schema.sql              database, storage buckets, policies (run once, re-runnable)
+supabase/functions/fc-signup     sign-up endpoint (Edge Function)
+src/pages                        Auth, Chats, Feed, People, Profile, Settings
+src/components                   chat, feed and shared UI pieces
+src/stores                       app state (auth, chats, feed, team, realtime)
+src/lib                          Supabase client, media helpers, config
+public/                          icons, manifest, service worker, Cloudflare _headers
+```

@@ -1,0 +1,33 @@
+export const SUPABASE_URL = String(import.meta.env.VITE_SUPABASE_URL ?? '')
+  .trim()
+  .replace(/\/+$/, '');
+export const SUPABASE_ANON_KEY = String(import.meta.env.VITE_SUPABASE_ANON_KEY ?? '').trim();
+export const APP_NAME = String(import.meta.env.VITE_APP_NAME ?? '').trim() || 'Free Chat';
+export const IS_CONFIGURED = SUPABASE_URL.startsWith('http') && SUPABASE_ANON_KEY.length > 20;
+
+/** Must match EMAIL_DOMAIN in supabase/functions/fc-signup/index.ts */
+export const AUTH_EMAIL_DOMAIN = 'freechat.local';
+
+export const SIGNUP_FUNCTION = 'fc-signup';
+
+export const BUCKETS = {
+  avatars: 'fc-avatars',
+  chat: 'fc-chat',
+  feed: 'fc-feed',
+} as const;
+
+const MB = 1024 * 1024;
+
+export const LIMITS = {
+  /** one simple rule: any photo, video or file up to 100 MB (must match the buckets in schema.sql) */
+  fileBytes: 100 * MB,
+  /** photos bigger than this are shared as they are instead of being compressed on the device */
+  compressImageMaxBytes: 40 * MB,
+  attachmentsPerMessage: 10,
+  mediaPerPost: 10,
+  voiceSeconds: 300,
+};
+
+export const USERNAME_RE = /^[a-z0-9]+([._][a-z0-9]+)*$/;
+
+export const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];

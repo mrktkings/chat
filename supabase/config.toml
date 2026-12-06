@@ -1,0 +1,6 @@
+# Used only by the Supabase CLI (deploying the edge function / local development).
+# The database itself is set up by running supabase/schema.sql in the SQL Editor.
+project_id = "free-chat"
+
+[functions.fc-signup]
+verify_jwt = false
