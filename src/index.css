@@ -1,14 +1,18 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/plus-jakarta-sans';
-@import '@fontsource-variable/fredoka';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif,
     'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
-  /* rounded, friendly display face for headings, numbers and the logo */
-  --font-display: 'Fredoka Variable', 'Plus Jakarta Sans Variable', ui-rounded, system-ui, sans-serif;
+  /* one typeface for the whole app; headings get weight and tighter tracking instead of a second font */
+  --font-display: var(--font-sans);
+
+  /* calmer corners: cards 14px, panels 12px, controls 10px */
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 0.875rem;
 
   --color-bg: var(--fc-bg);
   --color-surface: var(--fc-surface);
@@ -26,44 +30,47 @@
   --color-on-accent: var(--fc-on-accent);
   --color-on-brand: #ffffff;
   --color-danger: var(--fc-danger);
-  --color-danger-fill: #e11d48;
-  --color-danger-fill-strong: #be123c;
+  --color-danger-fill: #dc2626;
+  --color-danger-fill-strong: #b91c1c;
   --color-danger-soft: var(--fc-danger-soft);
-  --color-online: #22c55e;
-  --color-away: #f5a524;
-  --color-dnd: #f43f5e;
+  --color-online: #22a559;
+  --color-away: #e8a317;
+  --color-dnd: #e5484d;
   --color-like: var(--fc-like);
   --color-bubble-in: var(--fc-bubble-in);
   --color-chat: var(--fc-chat-bg);
-  --color-scrim: rgb(6 3 18 / 0.62);
+  --color-scrim: rgb(0 0 0 / 0.5);
 
-  --shadow-soft: 0 1px 2px rgb(20 10 50 / 0.06), 0 4px 16px rgb(20 10 50 / 0.06);
-  --shadow-pop: 0 24px 48px -20px rgb(10 4 30 / 0.55), 0 8px 18px -10px rgb(10 4 30 / 0.35);
-  --shadow-glow: 0 10px 30px -10px color-mix(in oklab, var(--fc-brand) 70%, transparent);
-  --shadow-bubble: 0 8px 20px -12px color-mix(in oklab, var(--fc-brand) 85%, transparent);
+  /* borders do the work; shadows only lift things that float (menus, dialogs) */
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.04);
+  --shadow-pop: 0 12px 32px -8px rgb(0 0 0 / 0.28), 0 2px 6px -2px rgb(0 0 0 / 0.12);
+  --shadow-glow: none;
+  --shadow-bubble: none;
 
-  --animate-fade-in: fc-fade-in 160ms ease-out both;
-  --animate-pop-in: fc-pop-in 200ms cubic-bezier(0.2, 0.9, 0.25, 1.1) both;
-  --animate-scale-in: fc-scale-in 220ms cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
-  --animate-slide-up: fc-slide-up 260ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
-  --animate-rise: fc-rise 420ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
-  --animate-bubble: fc-bubble 260ms cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+  /* motion only where it means something (menus opening, a message arriving, typing) */
+  --animate-fade-in: fc-fade-in 140ms ease-out both;
+  --animate-pop-in: fc-pop-in 140ms ease-out both;
+  --animate-scale-in: fc-scale-in 160ms ease-out both;
+  --animate-slide-up: fc-slide-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-rise: fc-fade-in 140ms ease-out both;
+  --animate-bubble: fc-bubble 160ms ease-out both;
   --animate-typing: fc-typing 1.2s ease-in-out infinite;
-  --animate-float: fc-float 7s ease-in-out infinite;
-  --animate-float-slow: fc-float 11s ease-in-out infinite;
-  --animate-twinkle: fc-twinkle 3.2s ease-in-out infinite;
   --animate-heart: fc-heart 900ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
-  --animate-like-pop: fc-like-pop 420ms cubic-bezier(0.2, 0.9, 0.25, 1.3) both;
+  --animate-like-pop: fc-like-pop 300ms ease-out both;
   --animate-shimmer: fc-shimmer 1.4s linear infinite;
-  --animate-gradient: fc-gradient 8s ease-in-out infinite;
-  --animate-wiggle: fc-wiggle 1.6s ease-in-out infinite;
-  --animate-ping-soft: fc-ping-soft 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
   --animate-progress: fc-progress 2.6s linear infinite;
-  --animate-confetti: fc-confetti 2.8s cubic-bezier(0.25, 0.6, 0.45, 1) both;
-  --animate-marquee: fc-marquee 36s linear infinite;
-  --animate-wave: fc-wave 2.4s ease-in-out infinite;
-  --animate-spin-slow: spin 7s linear infinite;
-  --animate-blob: fc-blob 18s ease-in-out infinite;
+  /* decorative motion is switched off */
+  --animate-float: none;
+  --animate-float-slow: none;
+  --animate-twinkle: none;
+  --animate-gradient: none;
+  --animate-wiggle: none;
+  --animate-ping-soft: none;
+  --animate-confetti: none;
+  --animate-marquee: none;
+  --animate-wave: none;
+  --animate-spin-slow: none;
+  --animate-blob: none;
 
   @keyframes fc-fade-in {
     from {
@@ -76,7 +83,7 @@
   @keyframes fc-pop-in {
     from {
       opacity: 0;
-      transform: translateY(6px) scale(0.98);
+      transform: translateY(2px);
     }
     to {
       opacity: 1;
@@ -86,7 +93,7 @@
   @keyframes fc-scale-in {
     from {
       opacity: 0;
-      transform: scale(0.94);
+      transform: scale(0.98);
     }
     to {
       opacity: 1;
@@ -114,7 +121,7 @@
   @keyframes fc-bubble {
     from {
       opacity: 0;
-      transform: translateY(10px) scale(0.96);
+      transform: translateY(4px);
     }
     to {
       opacity: 1;
@@ -182,7 +189,7 @@
       transform: scale(1);
     }
     40% {
-      transform: scale(1.4);
+      transform: scale(1.2);
     }
     100% {
       transform: scale(1);
@@ -291,189 +298,97 @@
 }
 
 /* -------------------------------------------------------------------- */
-/* Colours: purple & black first, with a soft lavender light theme       */
+/* Colours: neutral greys + one accent (dark is the default)             */
 /* -------------------------------------------------------------------- */
 
 :root {
-  --fc-bg: #f6f4fe;
+  --fc-bg: #f7f7f8;
   --fc-surface: #ffffff;
-  --fc-surface-2: #f1eefc;
-  --fc-surface-3: #e5e0f7;
-  --fc-line: #e6e1f5;
-  --fc-ink: #16121f;
-  --fc-ink-2: #4a4462;
-  --fc-ink-3: #686281;
-  --fc-brand: #6d4aff;
-  --fc-brand-strong: #5a34f5;
-  --fc-brand-soft: #ede8ff;
-  --fc-brand-text: #5a32f0;
-  --fc-accent: #c026d3;
+  --fc-surface-2: #f2f2f4;
+  --fc-surface-3: #e6e6ea;
+  --fc-line: #e4e4e7;
+  --fc-ink: #18181b;
+  --fc-ink-2: #52525b;
+  --fc-ink-3: #71717a;
+  --fc-brand: #6e56cf;
+  --fc-brand-strong: #5b45b8;
+  --fc-brand-soft: #f0edfc;
+  --fc-brand-text: #5b45b8;
+  /* notification badges */
+  --fc-accent: #e5484d;
   --fc-on-accent: #ffffff;
-  --fc-danger: #c0203f;
-  --fc-danger-soft: #fdecef;
-  --fc-like: #c2185b;
-  --fc-bubble-in: #ffffff;
-  --fc-chat-bg: #f3f0fd;
-  --fc-star: color-mix(in oklab, var(--fc-brand) 18%, transparent);
-  /* the three stops of the signature gradient (each colour vibe swaps them) */
-  --fc-grad-a: #7656ff;
-  --fc-grad-b: #6440ff;
-  --fc-grad-c: #9333ea;
-  --gradient-brand: linear-gradient(135deg, var(--fc-grad-a) 0%, var(--fc-grad-b) 50%, var(--fc-grad-c) 100%);
-  --gradient-hero: radial-gradient(120% 90% at 0% 0%, #7b5cff 0%, #4b2fd6 38%, #241370 70%, #120a33 100%);
+  --fc-danger: #c62a2f;
+  --fc-danger-soft: #fdeded;
+  --fc-like: #e5484d;
+  --fc-bubble-in: #f0f0f3;
+  --fc-chat-bg: #ffffff;
+  --fc-star: transparent;
+  /* kept for older class names: everything is a flat colour now */
+  --fc-grad-a: var(--fc-brand);
+  --fc-grad-b: var(--fc-brand);
+  --fc-grad-c: var(--fc-brand);
   color-scheme: light;
 }
 
 .dark {
-  --fc-bg: #0a0910;
-  --fc-surface: #121019;
-  --fc-surface-2: #1a1724;
-  --fc-surface-3: #262034;
-  --fc-line: #2a2440;
-  --fc-ink: #f4f2ff;
-  --fc-ink-2: #c6c0de;
-  --fc-ink-3: #9e97bc;
-  --fc-brand: #6d4aff;
-  --fc-brand-strong: #5d3bf7;
-  --fc-brand-soft: #241b4b;
-  --fc-brand-text: #ab98ff;
-  --fc-accent: #e879f9;
-  --fc-on-accent: #2a0a33;
-  --fc-danger: #ff7a90;
-  --fc-danger-soft: #3b1524;
-  --fc-like: #ff5c9a;
-  --fc-bubble-in: #1d1a2a;
-  --fc-chat-bg: #0c0a14;
-  --fc-star: color-mix(in oklab, var(--fc-brand-text) 24%, transparent);
+  --fc-bg: #0f0f11;
+  --fc-surface: #161618;
+  --fc-surface-2: #1e1e21;
+  --fc-surface-3: #29292d;
+  --fc-line: #2b2b30;
+  --fc-ink: #ededef;
+  --fc-ink-2: #b4b4bc;
+  --fc-ink-3: #8b8b94;
+  --fc-brand-soft: #262137;
+  --fc-brand-text: #b4a5f5;
+  --fc-danger: #f87171;
+  --fc-danger-soft: #2c1517;
+  --fc-like: #ff6369;
+  --fc-bubble-in: #222226;
+  --fc-chat-bg: #0f0f11;
   color-scheme: dark;
 }
 
-/* -------------------------------------------------------------------- */
-/* Colour vibes (Settings → Appearance). Grape is the default above.     */
-/* -------------------------------------------------------------------- */
-
-:root[data-accent='bubblegum'] {
-  --fc-grad-a: #f0509a;
-  --fc-grad-b: #d6246e;
-  --fc-grad-c: #9d3cf0;
-  --fc-brand: #d6246e;
-  --fc-brand-strong: #be185d;
-  --fc-brand-soft: #fde6f0;
-  --fc-brand-text: #b8175a;
-  --fc-accent: #7c3aed;
-  --fc-on-accent: #ffffff;
-  --fc-bg: #fdf4f8;
-  --fc-surface-2: #fbeef4;
-  --fc-surface-3: #f5dce8;
-  --fc-line: #f3dde8;
-  --fc-chat-bg: #fcf1f6;
-  --gradient-hero: radial-gradient(120% 90% at 0% 0%, #ff7eb6 0%, #d6246e 36%, #6b0f3f 70%, #1f0513 100%);
-}
-.dark[data-accent='bubblegum'] {
-  --fc-bg: #0f080c;
-  --fc-surface: #170f14;
-  --fc-surface-2: #21151c;
-  --fc-surface-3: #2f1d28;
-  --fc-line: #3a2232;
-  --fc-chat-bg: #100a0e;
-  --fc-bubble-in: #24161e;
-  --fc-brand-soft: #3a1328;
-  --fc-brand-text: #ff8fc1;
-  --fc-accent: #c4b5fd;
-  --fc-on-accent: #1e0b3b;
-}
-
-:root[data-accent='ocean'] {
-  --fc-grad-a: #0891b2;
-  --fc-grad-b: #2563eb;
-  --fc-grad-c: #4f46e5;
+/* Accent colours (Settings → Appearance). Violet is the default above. */
+:root[data-accent='blue'] {
   --fc-brand: #2563eb;
   --fc-brand-strong: #1d4ed8;
-  --fc-brand-soft: #e0ecff;
+  --fc-brand-soft: #eaf1fe;
   --fc-brand-text: #1d4ed8;
-  --fc-accent: #db2777;
-  --fc-on-accent: #ffffff;
-  --fc-bg: #f2f7fe;
-  --fc-surface-2: #ebf2fc;
-  --fc-surface-3: #d9e5f7;
-  --fc-line: #dce6f5;
-  --fc-chat-bg: #eef4fd;
-  --gradient-hero: radial-gradient(120% 90% at 0% 0%, #38bdf8 0%, #2563eb 38%, #172a7a 70%, #070d2b 100%);
 }
-.dark[data-accent='ocean'] {
-  --fc-bg: #070b12;
-  --fc-surface: #0d131d;
-  --fc-surface-2: #141c29;
-  --fc-surface-3: #1e2a3c;
-  --fc-line: #213049;
-  --fc-chat-bg: #080d15;
-  --fc-bubble-in: #152031;
-  --fc-brand-soft: #10264d;
-  --fc-brand-text: #7cc4ff;
-  --fc-accent: #f472b6;
-  --fc-on-accent: #3b0a24;
+.dark[data-accent='blue'] {
+  --fc-brand-soft: #18213a;
+  --fc-brand-text: #8ab4ff;
 }
-
-:root[data-accent='sunset'] {
-  --fc-grad-a: #f97316;
-  --fc-grad-b: #e11d48;
-  --fc-grad-c: #c026d3;
-  --fc-brand: #e11d48;
-  --fc-brand-strong: #be123c;
-  --fc-brand-soft: #ffe8e6;
-  --fc-brand-text: #be123c;
-  --fc-accent: #b45309;
-  --fc-on-accent: #ffffff;
-  --fc-bg: #fff6f2;
-  --fc-surface-2: #fdf0ea;
-  --fc-surface-3: #f7dfd5;
-  --fc-line: #f5e0d6;
-  --fc-chat-bg: #fdf3ee;
-  --gradient-hero: radial-gradient(120% 90% at 0% 0%, #fdba74 0%, #f97316 22%, #e11d48 50%, #5b0b2c 78%, #1a0510 100%);
+:root[data-accent='green'] {
+  --fc-brand: #15803d;
+  --fc-brand-strong: #166534;
+  --fc-brand-soft: #e8f5ec;
+  --fc-brand-text: #15803d;
 }
-.dark[data-accent='sunset'] {
-  --fc-bg: #100907;
-  --fc-surface: #18100d;
-  --fc-surface-2: #221713;
-  --fc-surface-3: #31211b;
-  --fc-line: #3b2720;
-  --fc-chat-bg: #110a08;
-  --fc-bubble-in: #261914;
-  --fc-brand-soft: #3d1418;
-  --fc-brand-text: #ff9f8a;
-  --fc-accent: #fbbf24;
-  --fc-on-accent: #3b2003;
+.dark[data-accent='green'] {
+  --fc-brand-soft: #14261b;
+  --fc-brand-text: #6fcf8f;
 }
-
-:root[data-accent='mint'] {
-  --fc-grad-a: #10b981;
-  --fc-grad-b: #0d9488;
-  --fc-grad-c: #0e7490;
-  --fc-brand: #0d9488;
-  --fc-brand-strong: #0f766e;
-  --fc-brand-soft: #dcf7ef;
-  --fc-brand-text: #0f766e;
-  --fc-accent: #7c3aed;
-  --fc-on-accent: #ffffff;
-  --fc-bg: #f2fbf8;
-  --fc-surface-2: #eaf7f3;
-  --fc-surface-3: #d5ede6;
-  --fc-line: #d8ece5;
-  --fc-chat-bg: #eef9f5;
-  --gradient-hero: radial-gradient(120% 90% at 0% 0%, #6ee7b7 0%, #10b981 28%, #0f766e 55%, #073b3a 80%, #03150f 100%);
+:root[data-accent='pink'] {
+  --fc-brand: #c2255c;
+  --fc-brand-strong: #a51d4f;
+  --fc-brand-soft: #fbecf1;
+  --fc-brand-text: #a51d4f;
 }
-.dark[data-accent='mint'] {
-  --fc-bg: #060d0b;
-  --fc-surface: #0c1512;
-  --fc-surface-2: #121f1b;
-  --fc-surface-3: #1b2d28;
-  --fc-line: #1f3630;
-  --fc-chat-bg: #070f0d;
-  --fc-bubble-in: #142420;
-  --fc-brand-soft: #0c3330;
-  --fc-brand-text: #5eead4;
-  --fc-accent: #c4b5fd;
-  --fc-on-accent: #1e0b3b;
+.dark[data-accent='pink'] {
+  --fc-brand-soft: #2d1620;
+  --fc-brand-text: #f48fb1;
+}
+:root[data-accent='orange'] {
+  --fc-brand: #c2410c;
+  --fc-brand-strong: #9a3412;
+  --fc-brand-soft: #fdf0e8;
+  --fc-brand-text: #c2410c;
+}
+.dark[data-accent='orange'] {
+  --fc-brand-soft: #2e1b12;
+  --fc-brand-text: #fdba74;
 }
 
 @layer base {
@@ -494,8 +409,7 @@
   }
   h1,
   h2 {
-    font-family: var(--font-display);
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
   }
   button:not(:disabled),
   [role='button']:not([aria-disabled='true']),
@@ -543,35 +457,23 @@
   }
 }
 
-/* the signature purple gradient (buttons, my chat bubbles, highlights) */
+/* the accent fill (buttons, my chat bubbles, selected states) — a flat colour, no gradient */
 @utility bg-brand-gradient {
-  background-image: var(--gradient-brand);
+  background-color: var(--fc-brand);
 }
 
-/* deep purple "night sky" used on the welcome screen and banners */
+/* a quiet dark panel */
 @utility bg-hero {
-  background-image: var(--gradient-hero);
+  background-color: #18181b;
 }
 
 @utility text-gradient {
-  background-image: linear-gradient(
-    100deg,
-    color-mix(in oklab, var(--fc-brand-text) 55%, white) 0%,
-    var(--fc-brand-text) 35%,
-    color-mix(in oklab, var(--fc-grad-c) 45%, white) 70%,
-    color-mix(in oklab, var(--fc-brand-text) 55%, white) 100%
-  );
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--fc-brand-text);
 }
 
-/* frosted panels (headers, nav, floating bars) */
+/* headers and bars: solid surface (kept the old name) */
 @utility glass {
-  background: color-mix(in oklab, var(--color-surface) 78%, transparent);
-  backdrop-filter: blur(16px) saturate(1.4);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  background: var(--color-surface);
 }
 
 /* a faint starry pattern for chat wallpapers and banners */
@@ -586,13 +488,19 @@
   background-size: 260px 260px;
 }
 
-/* playful doodles for the chat wallpaper (tinted with the theme colour) */
+/* line doodles for the chat wallpaper */
 @utility doodles {
-  background-color: var(--fc-brand-text);
+  background-color: var(--fc-ink-3);
   -webkit-mask-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 22h26a8 8 0 0 1 8 8v10a8 8 0 0 1-8 8H32l-8 7v-7h-4a8 8 0 0 1-8-8V30a8 8 0 0 1 8-8z'/%3E%3Cpath d='M128 30c-5-6-15-2-13 6 1 5 13 13 13 13s12-8 13-13c2-8-8-12-13-6z'/%3E%3Cpath d='M86 92l3 7 7 3-7 3-3 7-3-7-7-3 7-3z'/%3E%3Ccircle cx='34' cy='132' r='12'/%3E%3Cpath d='M29 135c3 3 7 3 10 0'/%3E%3Cpath d='M30 128h.01M38 128h.01'/%3E%3Cpath d='M140 118l18 10-18 10 4-10z'/%3E%3Cpath d='M98 150c4-6 10-6 14 0s10 6 14 0'/%3E%3Ccircle cx='160' cy='72' r='3'/%3E%3Ccircle cx='70' cy='58' r='2'/%3E%3C/svg%3E");
   mask-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 22h26a8 8 0 0 1 8 8v10a8 8 0 0 1-8 8H32l-8 7v-7h-4a8 8 0 0 1-8-8V30a8 8 0 0 1 8-8z'/%3E%3Cpath d='M128 30c-5-6-15-2-13 6 1 5 13 13 13 13s12-8 13-13c2-8-8-12-13-6z'/%3E%3Cpath d='M86 92l3 7 7 3-7 3-3 7-3-7-7-3 7-3z'/%3E%3Ccircle cx='34' cy='132' r='12'/%3E%3Cpath d='M29 135c3 3 7 3 10 0'/%3E%3Cpath d='M30 128h.01M38 128h.01'/%3E%3Cpath d='M140 118l18 10-18 10 4-10z'/%3E%3Cpath d='M98 150c4-6 10-6 14 0s10 6 14 0'/%3E%3Ccircle cx='160' cy='72' r='3'/%3E%3Ccircle cx='70' cy='58' r='2'/%3E%3C/svg%3E");
   -webkit-mask-size: 180px 180px;
   mask-size: 180px 180px;
+}
+
+/* a fine dot grid for the chat wallpaper */
+@utility dotgrid {
+  background-image: radial-gradient(var(--fc-line) 1px, transparent 1.2px);
+  background-size: 16px 16px;
 }
 
 /* loading placeholders */

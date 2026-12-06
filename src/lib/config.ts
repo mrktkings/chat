@@ -10,6 +10,14 @@ export const AUTH_EMAIL_DOMAIN = 'freechat.local';
 
 export const SIGNUP_FUNCTION = 'fc-signup';
 
+/**
+ * The Postgres schema that holds every Free Chat table and function, kept out of
+ * "public" because the Supabase project is shared. Must match supabase/schema.sql and
+ * supabase/functions/fc-signup/index.ts, and be listed under Exposed schemas in the
+ * Supabase dashboard (Project Settings -> Data API).
+ */
+export const DB_SCHEMA = 'freechat';
+
 export const BUCKETS = {
   avatars: 'fc-avatars',
   chat: 'fc-chat',

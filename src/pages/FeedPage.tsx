@@ -39,7 +39,7 @@ export default function FeedPage() {
     <div className="flex h-full min-h-0 flex-col">
       <header className="shrink-0 border-b border-line bg-surface pt-safe md:border-transparent md:bg-transparent">
         <div className="mx-auto flex h-16 max-w-[664px] items-center justify-between gap-3 px-3 sm:px-4 xl:max-w-[1016px]">
-          <h1 className="font-display text-[1.75rem] font-bold tracking-tight text-ink">Feed</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-ink">Feed</h1>
           <Button size="sm" onClick={() => openComposer()}>
             <Plus className="size-4" aria-hidden="true" /> New post
           </Button>
@@ -52,7 +52,7 @@ export default function FeedPage() {
             <button
               type="button"
               onClick={showNew}
-              className="flex h-10 animate-pop-in items-center gap-2 rounded-full bg-brand-gradient px-4 text-sm font-semibold text-on-brand shadow-glow hover:brightness-110"
+              className="flex h-9 items-center gap-2 rounded-full bg-ink px-4 text-sm font-medium text-surface shadow-pop hover:opacity-90"
             >
               <ArrowUp className="size-4" aria-hidden="true" />
               {plural(fresh, 'new post')}
@@ -62,28 +62,24 @@ export default function FeedPage() {
 
         <div className="mx-auto flex max-w-[664px] justify-center gap-6 px-3 pb-8 pt-3 sm:px-4 md:pt-1 xl:max-w-[1016px]">
           <div className="flex w-full min-w-0 max-w-[640px] flex-col gap-4">
-            <div className="animate-rise rounded-3xl border border-line bg-surface p-3 shadow-soft sm:p-4">
+            <div className="rounded-xl border border-line bg-surface p-3">
               <div className="flex items-center gap-3">
-                <Avatar profile={me} size={42} ring />
+                <Avatar profile={me} size={40} />
                 <button
                   type="button"
                   onClick={() => openComposer()}
-                  className="h-11 min-w-0 flex-1 truncate rounded-full bg-surface-2 px-4 text-left text-[15px] text-ink-3 transition-colors hover:bg-surface-3"
+                  className="h-10 min-w-0 flex-1 truncate rounded-lg border border-line bg-surface-2 px-3.5 text-left text-[15px] text-ink-3 transition-colors hover:border-ink-3/40"
                 >
                   What's new, {firstName(me?.full_name) || 'there'}?
                 </button>
               </div>
               <div className="mt-3 flex gap-1 border-t border-line pt-2">
-                <Button variant="ghost" size="sm" className="flex-1" onClick={() => quickInput.current?.click()}>
-                  <span className="grid size-7 place-items-center rounded-full bg-[linear-gradient(135deg,#22d3ee,#3b82f6)] text-white">
-                    <ImagePlus className="size-4" aria-hidden="true" />
-                  </span>
+                <Button variant="ghost" size="sm" className="flex-1 text-ink-2" onClick={() => quickInput.current?.click()}>
+                  <ImagePlus className="size-4" aria-hidden="true" />
                   Photo / video
                 </Button>
-                <Button variant="ghost" size="sm" className="flex-1" onClick={() => openComposer()}>
-                  <span className="grid size-7 place-items-center rounded-full bg-[linear-gradient(135deg,#fb7185,#f97316)] text-white">
-                    <PenLine className="size-4" aria-hidden="true" />
-                  </span>
+                <Button variant="ghost" size="sm" className="flex-1 text-ink-2" onClick={() => openComposer()}>
+                  <PenLine className="size-4" aria-hidden="true" />
                   Write a post
                 </Button>
               </div>
@@ -108,9 +104,7 @@ export default function FeedPage() {
             {pinned.length > 0 && (
               <section aria-label="Pinned announcements" className="flex flex-col gap-3">
                 {pinned.map((p) => (
-                  <div key={p.id} className="animate-rise">
-                    <PostCard post={p} />
-                  </div>
+                  <PostCard key={p.id} post={p} />
                 ))}
               </section>
             )}
@@ -125,7 +119,7 @@ export default function FeedPage() {
                   <EmptyState
                     art={<FeedArt />}
                     title="No posts yet"
-                    body="Share an update, a photo from the office or a quick win — you choose who can see it."
+                    body="Share an update or a photo from the office. You choose who can see it."
                     action={
                       <Button onClick={() => openComposer()}>
                         <Plus className="size-4" aria-hidden="true" /> Create the first post

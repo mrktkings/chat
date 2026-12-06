@@ -112,7 +112,7 @@ function Reactions({ msg, mine }: { msg: Message; mine: boolean }) {
             aria-label={`${emoji} ${ids.length} — ${names}`}
             className={cn(
               'relative z-[1] inline-flex h-7 items-center gap-1 rounded-full border px-2 text-sm shadow-sm transition-colors',
-              me && ids.includes(me) ? 'border-brand-text/50 bg-brand-soft' : 'border-line bg-surface hover:bg-surface-2',
+              me && ids.includes(me) ? 'border-brand/50 bg-brand-soft' : 'border-line bg-surface hover:bg-surface-2',
             )}
           >
             <span className="leading-none">{emoji}</span>
@@ -264,8 +264,8 @@ function MessageBubbleImpl({ msg, mine, isGroup, first, last, seen, highlighted,
   if (mine && !deleted && !msg._status) actions.push({ key: 'delete', icon: <Trash2 />, label: 'Delete', run: () => void remove(), danger: true });
 
   const bubbleShape = mine
-    ? cn('rounded-[20px]', last ? 'rounded-br-md' : '', !first && 'rounded-tr-md')
-    : cn('rounded-[20px]', last ? 'rounded-bl-md' : '', !first && 'rounded-tl-md');
+    ? cn('rounded-[18px]', last ? 'rounded-br-[6px]' : '', !first && 'rounded-tr-[6px]')
+    : cn('rounded-[18px]', last ? 'rounded-bl-[6px]' : '', !first && 'rounded-tl-[6px]');
 
   return (
     <div
@@ -300,7 +300,7 @@ function MessageBubbleImpl({ msg, mine, isGroup, first, last, seen, highlighted,
                 ? 'px-1'
                 : cn(
                     bubbleShape,
-                    mine ? 'bg-brand-gradient text-on-brand shadow-bubble' : 'bg-bubble-in text-ink shadow-soft',
+                    mine ? 'bg-brand text-on-brand' : 'bg-bubble-in text-ink',
                     media.length || files.length || audios.length ? 'p-1' : 'px-3.5 py-2',
                     // photos/files set the width; a long caption wraps under them
                     (media.length > 0 || files.length > 0) && 'w-min',

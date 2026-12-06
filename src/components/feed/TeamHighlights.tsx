@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { MessageCircle, PartyPopper, Send, Sparkles, Users } from 'lucide-react';
+import { MessageCircle, Send } from 'lucide-react';
 import { formatDateOnly, parseDateOnly, parseTs, upcomingAnniversary } from '../../lib/time';
 import { cn, firstName, plural } from '../../lib/utils';
 import { useAuth } from '../../stores/auth';
@@ -68,13 +68,10 @@ function SayHi({ p }: { p: Profile }) {
   );
 }
 
-function Card({ icon, title, children, className }: { icon: ReactNode; title: string; children: ReactNode; className?: string }) {
+function Card({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
   return (
-    <section className={cn('rounded-2xl border border-line bg-surface p-4 shadow-soft', className)} aria-label={title}>
-      <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-ink">
-        <span className="grid size-7 place-items-center rounded-lg bg-brand-soft text-brand-text [&_svg]:size-4">{icon}</span>
-        {title}
-      </h2>
+    <section className={cn('rounded-xl border border-line bg-surface p-4', className)} aria-label={title}>
+      <h2 className="mb-3 text-sm font-semibold text-ink">{title}</h2>
       {children}
     </section>
   );
@@ -103,7 +100,7 @@ export function TeamHighlights({ className }: { className?: string }) {
   return (
     <div className={cn('flex flex-col gap-4', className)}>
       {anniversaries.length > 0 && (
-        <Card icon={<PartyPopper />} title="Work anniversaries">
+        <Card title="Work anniversaries">
           <ul className="flex flex-col gap-2">
             {anniversaries.map(({ p, a }) => (
               <PersonRow
@@ -116,7 +113,7 @@ export function TeamHighlights({ className }: { className?: string }) {
         </Card>
       )}
       {newcomers.length > 0 && (
-        <Card icon={<Sparkles />} title="New to the team">
+        <Card title="New to the team">
           <ul className="flex flex-col gap-2">
             {newcomers.map((p) => (
               <PersonRow
@@ -131,17 +128,17 @@ export function TeamHighlights({ className }: { className?: string }) {
           </ul>
         </Card>
       )}
-      <Card icon={<Users />} title="Your team">
+      <Card title="Your team">
         <p className="text-sm text-ink-2">
           {plural(total, 'member')}
           {onlineCount > 0 && (
             <>
               {' · '}
-              <span className="font-semibold text-brand-text">{onlineCount} online now</span>
+              <span className="text-ink">{onlineCount} online now</span>
             </>
           )}
         </p>
-        <Link to="/people" className="mt-2 inline-block text-sm font-semibold text-brand-text hover:underline">
+        <Link to="/people" className="mt-2 inline-block text-sm font-medium text-brand-text hover:underline">
           See everyone
         </Link>
       </Card>
@@ -155,24 +152,20 @@ export function TeamHighlightsStrip() {
   const items = [
     ...anniversaries.map(({ p, a }) => ({
       p,
-      icon: <PartyPopper className="size-3.5" aria-hidden="true" />,
       text: `${plural(a.years, 'yr')} ${a.inDays === 0 ? 'today' : a.inDays === 1 ? 'tomorrow' : `in ${a.inDays}d`}`,
     })),
-    ...newcomers.map((p) => ({ p, icon: <Sparkles className="size-3.5" aria-hidden="true" />, text: 'New here' })),
+    ...newcomers.map((p) => ({ p, text: 'New here' })),
   ];
   if (items.length === 0) return null;
   return (
-    <section aria-label="Team highlights" className="rounded-2xl border border-line bg-surface p-3 shadow-soft">
+    <section aria-label="Team highlights" className="rounded-xl border border-line bg-surface p-3">
       <ul className="flex gap-3 overflow-x-auto no-scrollbar">
-        {items.map(({ p, icon, text }) => (
+        {items.map(({ p, text }) => (
           <li key={`${p.id}-${text}`} className="shrink-0">
             <Link to={`/u/${p.id}`} className="flex w-20 flex-col items-center gap-1.5 text-center">
               <Avatar profile={p} size={52} />
               <span className="w-full truncate text-xs font-semibold text-ink">{firstName(p.full_name)}</span>
-              <span className="flex items-center gap-1 text-[11px] font-medium text-brand-text">
-                {icon}
-                {text}
-              </span>
+              <span className="text-[11px] text-ink-3">{text}</span>
             </Link>
           </li>
         ))}

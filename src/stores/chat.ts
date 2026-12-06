@@ -163,7 +163,7 @@ export function loadConversations(): Promise<void> {
     try {
       do {
         convReloadAgain = false;
-        const { data, error } = await supabase.rpc('fc_my_conversations');
+        const { data, error } = await supabase.rpc('my_conversations');
         if (error) throw error;
         const active = get().activeId;
         const map: Record<string, Conversation> = {};
@@ -191,7 +191,7 @@ export function loadConversations(): Promise<void> {
 }
 
 export async function loadMembers(convId: string) {
-  const { data, error } = await supabase.from('fc_conversation_members').select('*').eq('conversation_id', convId);
+  const { data, error } = await supabase.from('conversation_members').select('*').eq('conversation_id', convId);
   if (error) return;
   set((s) => ({ members: { ...s.members, [convId]: (data ?? []) as Member[] } }));
 }
@@ -215,7 +215,7 @@ export async function openConversation(convId: string) {
 
 export async function loadLatest(convId: string) {
   const { data, error } = await supabase
-    .from('fc_messages')
+    .from('messages')
     .select('*')
     .eq('conversation_id', convId)
     .order('created_at', { ascending: false })
@@ -240,7 +240,7 @@ export async function fetchNewer(convId: string) {
   }
   if (!newest) return loadLatest(convId);
   const { data, error } = await supabase
-    .from('fc_messages')
+    .from('messages')
     .select('*')
     .eq('conversation_id', convId)
     .gt('created_at', newest.created_at)
@@ -264,7 +264,7 @@ export async function loadOlder(convId: string) {
   set((st) => ({ loadingOlder: { ...st.loadingOlder, [convId]: true } }));
   try {
     const { data, error } = await supabase
-      .from('fc_messages')
+      .from('messages')
       .select('*')
       .eq('conversation_id', convId)
       .lt('created_at', oldest.created_at)
@@ -288,7 +288,7 @@ const fetchingExtra = new Set<string>();
 export async function ensureMessage(id: string) {
   if (get().extra[id] || fetchingExtra.has(id)) return;
   fetchingExtra.add(id);
-  const { data } = await supabase.from('fc_messages').select('*').eq('id', id).maybeSingle();
+  const { data } = await supabase.from('messages').select('*').eq('id', id).maybeSingle();
   fetchingExtra.delete(id);
   if (data) set((s) => ({ extra: { ...s.extra, [id]: normalize(data as Message) } }));
 }
@@ -309,7 +309,7 @@ export function markRead(convId: string) {
     convId,
     setTimeout(() => {
       markTimers.delete(convId);
-      void supabase.rpc('fc_mark_read', { p_conv: convId });
+      void supabase.rpc('mark_read', { p_conv: convId });
     }, 350),
   );
 }
@@ -319,7 +319,7 @@ async function updateMyMembership(convId: string, patch: { muted?: boolean; pinn
   if (!me) return;
   const before = get().conversations[convId];
   patchConversation(convId, patch);
-  const { error } = await supabase.from('fc_conversation_members').update(patch).eq('conversation_id', convId).eq('user_id', me);
+  const { error } = await supabase.from('conversation_members').update(patch).eq('conversation_id', convId).eq('user_id', me);
   if (error) {
     if (before) patchConversation(convId, { muted: before.muted, pinned: before.pinned });
     toastError(error);
@@ -388,7 +388,7 @@ async function deliver(msg: Message) {
       await uploadMany(jobs, (p) => patchMessage(msg.conversation_id, msg.id, { _progress: p }));
     }
     const { data, error } = await supabase
-      .from('fc_messages')
+      .from('messages')
       .insert({
         id: msg.id,
         conversation_id: msg.conversation_id,
@@ -402,7 +402,7 @@ async function deliver(msg: Message) {
     if (error) {
       if (error.code === '23505') {
         // it was saved on an earlier attempt
-        const again = await supabase.from('fc_messages').select('*').eq('id', msg.id).single();
+        const again = await supabase.from('messages').select('*').eq('id', msg.id).single();
         if (again.data) {
           pendingFiles.delete(msg.id);
           ingest(msg.conversation_id, [again.data as Message]);
@@ -446,7 +446,7 @@ export async function editMessage(msg: Message, body: string) {
   const before = { ...msg };
   patchMessage(msg.conversation_id, msg.id, { body: text || null, edited_at: new Date().toISOString() });
   const { data, error } = await supabase
-    .from('fc_messages')
+    .from('messages')
     .update({ body: text || null })
     .eq('id', msg.id)
     .select()
@@ -466,7 +466,7 @@ export async function deleteMessage(msg: Message) {
   }
   const before = { ...msg };
   patchMessage(msg.conversation_id, msg.id, { deleted_at: new Date().toISOString(), body: null, attachments: [], reactions: {} });
-  const { data, error } = await supabase.from('fc_messages').update({ deleted_at: new Date().toISOString() }).eq('id', msg.id).select().single();
+  const { data, error } = await supabase.from('messages').update({ deleted_at: new Date().toISOString() }).eq('id', msg.id).select().single();
   if (error) {
     replaceMessage(before);
     toastError(error, 'Could not delete the message');
@@ -493,7 +493,7 @@ export async function toggleReaction(msg: Message, emoji: string) {
   if (!me || msg._status || msg.deleted_at) return;
   const before = msg.reactions;
   patchMessage(msg.conversation_id, msg.id, { reactions: toggled(msg.reactions, emoji, me) });
-  const { data, error } = await supabase.rpc('fc_toggle_reaction', { p_message: msg.id, p_emoji: emoji });
+  const { data, error } = await supabase.rpc('toggle_reaction', { p_message: msg.id, p_emoji: emoji });
   if (error) {
     patchMessage(msg.conversation_id, msg.id, { reactions: before });
     toastError(error, 'Could not react');
@@ -532,7 +532,7 @@ export function usePeerState(userId: string | null | undefined): MemberState | n
 }
 
 export async function respondToRequest(convId: string, accept: boolean) {
-  const { error } = await supabase.rpc('fc_respond_request', { p_conv: convId, p_accept: accept });
+  const { error } = await supabase.rpc('respond_request', { p_conv: convId, p_accept: accept });
   if (error) throw error;
   if (accept) {
     patchConversation(convId, { my_state: 'active', can_send: true, unread_count: 0 });
@@ -551,7 +551,7 @@ export async function pinMessage(msg: Message, pin: boolean) {
       ? { pinned_message_id: msg.id, pinned_by: myId(), pinned_at: new Date().toISOString() }
       : { pinned_message_id: null, pinned_by: null, pinned_at: null },
   );
-  const { error } = await supabase.rpc('fc_pin_message', { p_message: msg.id, p_pin: pin });
+  const { error } = await supabase.rpc('pin_message', { p_message: msg.id, p_pin: pin });
   if (error) {
     if (before)
       patchConversation(msg.conversation_id, {
@@ -586,7 +586,7 @@ export async function forwardMessage(msg: Message, targetIds: string[]): Promise
       attachments.push(copy);
     }
     const { data, error } = await supabase
-      .from('fc_messages')
+      .from('messages')
       .insert({ id: uuid(), conversation_id: target, sender_id: me, body: msg.body, attachments, forwarded: true })
       .select()
       .single();
@@ -609,7 +609,7 @@ export function findDirectWith(userId: string): Conversation | undefined {
 export async function openDirectWith(userId: string): Promise<string> {
   const existing = findDirectWith(userId);
   if (existing) return existing.id;
-  const { data, error } = await supabase.rpc('fc_get_or_create_direct', { p_other: userId });
+  const { data, error } = await supabase.rpc('get_or_create_direct', { p_other: userId });
   if (error) throw error;
   await loadConversations();
   return data as string;
@@ -626,7 +626,7 @@ export async function uploadGroupPhoto(file: File): Promise<string> {
 
 export async function createGroup(title: string, memberIds: string[], photo?: File | null): Promise<string> {
   const avatarPath = photo ? await uploadGroupPhoto(photo) : null;
-  const { data, error } = await supabase.rpc('fc_create_group', {
+  const { data, error } = await supabase.rpc('create_group', {
     p_title: title,
     p_member_ids: memberIds,
     p_description: null,
@@ -638,7 +638,7 @@ export async function createGroup(title: string, memberIds: string[], photo?: Fi
 }
 
 export async function updateGroup(convId: string, title: string, description: string | null, avatarPath: string | null) {
-  const { error } = await supabase.rpc('fc_update_group', {
+  const { error } = await supabase.rpc('update_group', {
     p_conv: convId,
     p_title: title,
     p_description: description,
@@ -649,20 +649,20 @@ export async function updateGroup(convId: string, title: string, description: st
 }
 
 export async function addGroupMembers(convId: string, ids: string[]) {
-  const { error } = await supabase.rpc('fc_add_group_members', { p_conv: convId, p_member_ids: ids });
+  const { error } = await supabase.rpc('add_group_members', { p_conv: convId, p_member_ids: ids });
   if (error) throw error;
   await Promise.all([loadMembers(convId), loadConversations()]);
 }
 
 export async function removeGroupMember(convId: string, userId: string) {
-  const { error } = await supabase.rpc('fc_remove_group_member', { p_conv: convId, p_user: userId });
+  const { error } = await supabase.rpc('remove_group_member', { p_conv: convId, p_user: userId });
   if (error) throw error;
   if (userId === myId()) dropConversation(convId);
   else await Promise.all([loadMembers(convId), loadConversations()]);
 }
 
 export async function setGroupRole(convId: string, userId: string, role: 'admin' | 'member') {
-  const { error } = await supabase.rpc('fc_set_group_role', { p_conv: convId, p_user: userId, p_role: role });
+  const { error } = await supabase.rpc('set_group_role', { p_conv: convId, p_user: userId, p_role: role });
   if (error) throw error;
   await loadMembers(convId);
 }
@@ -682,7 +682,7 @@ function dropConversation(convId: string) {
 /** Messages that have photos/videos/files, newest first (for the chat info panel). */
 export async function fetchSharedAttachments(convId: string): Promise<Message[]> {
   const { data, error } = await supabase
-    .from('fc_messages')
+    .from('messages')
     .select('*')
     .eq('conversation_id', convId)
     .eq('has_attachments', true)

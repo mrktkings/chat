@@ -102,13 +102,13 @@ export function PeoplePicker({
                     {p.is_private && <Lock className="size-3.5 shrink-0 text-ink-3" aria-label="Private account" />}
                   </span>
                   <span className="block truncate text-[13px] text-ink-3">{[p.role, p.company].filter(Boolean).join(' · ') || `@${p.username}`}</span>
-                  {p.is_private && privateHint && <span className="block truncate text-[12px] font-medium text-brand-text">{privateHint}</span>}
+                  {p.is_private && privateHint && <span className="block truncate text-[12px] text-ink-3">{privateHint}</span>}
                 </span>
                 {mode === 'multi' ? (
                   <span
                     className={cn(
                       'grid size-6 shrink-0 place-items-center rounded-full border-2 transition-colors',
-                      isSelected ? 'animate-pop-in border-transparent bg-brand-gradient text-on-brand' : 'border-line',
+                      isSelected ? 'border-transparent bg-brand text-on-brand' : 'border-line',
                     )}
                     aria-hidden="true"
                   >

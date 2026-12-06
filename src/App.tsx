@@ -16,7 +16,6 @@ import { ConfirmHost } from './components/ui/Confirm';
 import { BottomNav, SideNav } from './components/Nav';
 import { LogoMark } from './components/Logo';
 import { WelcomeModal } from './components/WelcomeModal';
-import { StarField } from './components/art';
 import { LightboxHost } from './components/Lightbox';
 import AuthPage from './pages/AuthPage';
 import ChatsPage from './pages/ChatsPage';
@@ -154,19 +153,10 @@ function ConnectionBanner() {
 
 function Splash() {
   return (
-    <div role="status" className="relative flex h-dvh flex-col items-center justify-center gap-5 overflow-hidden bg-bg">
-      <StarField count={24} tone="brand" />
-      <span aria-hidden="true" className="absolute size-72 rounded-full bg-brand/25 blur-3xl" />
-      <div className="relative animate-float" style={{ '--tilt': '-4deg' } as React.CSSProperties}>
-        <LogoMark size={68} className="drop-shadow-[0_14px_30px_color-mix(in_oklab,var(--fc-brand)_55%,transparent)]" />
-      </div>
-      <p className="relative font-display text-2xl font-semibold text-ink">{APP_NAME}</p>
-      <span className="relative flex gap-1.5" aria-hidden="true">
-        {[0, 1, 2].map((i) => (
-          <span key={i} className="size-2 animate-typing rounded-full bg-brand-text" style={{ animationDelay: `${i * 0.18}s` }} />
-        ))}
-      </span>
-      <span className="sr-only">Loading</span>
+    <div role="status" className="flex h-dvh flex-col items-center justify-center gap-4 bg-bg">
+      <LogoMark size={48} />
+      <RefreshCw className="size-4 animate-spin text-ink-3" aria-hidden="true" />
+      <span className="sr-only">Loading {APP_NAME}</span>
     </div>
   );
 }
@@ -189,11 +179,11 @@ function ProblemScreen({ problem }: { problem: 'no-profile' | 'inactive' | 'erro
   }[problem];
   return (
     <div className="flex h-dvh items-center justify-center bg-bg p-6">
-      <div className="w-full max-w-md rounded-3xl border border-line bg-surface p-8 text-center shadow-soft">
-        <div className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-danger-soft text-danger">
-          <AlertTriangle className="size-7" aria-hidden="true" />
+      <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-7 text-center">
+        <div className="mx-auto mb-4 grid size-11 place-items-center rounded-xl bg-danger-soft text-danger">
+          <AlertTriangle className="size-5" aria-hidden="true" />
         </div>
-        <h1 className="font-display text-2xl font-semibold text-ink">{text.title}</h1>
+        <h1 className="text-xl font-semibold text-ink">{text.title}</h1>
         <p className="mt-2 text-[15px] text-ink-2">{text.body}</p>
         <div className="mt-6 flex justify-center gap-2">
           {problem === 'error' && (
@@ -221,9 +211,9 @@ function ProblemScreen({ problem }: { problem: 'no-profile' | 'inactive' | 'erro
 function SetupNeeded() {
   return (
     <div className="flex min-h-dvh items-center justify-center bg-bg p-6">
-      <div className="w-full max-w-lg rounded-3xl border border-line bg-surface p-8 shadow-soft">
-        <LogoMark size={48} />
-        <h1 className="mt-4 font-display text-3xl font-semibold text-ink">Almost there</h1>
+      <div className="w-full max-w-lg rounded-2xl border border-line bg-surface p-7">
+        <LogoMark size={40} />
+        <h1 className="mt-4 text-2xl font-semibold text-ink">Almost there</h1>
         <p className="mt-2 text-[15px] text-ink-2">
           {APP_NAME} is not connected to Supabase yet. Create a <code className="rounded bg-surface-2 px-1.5 py-0.5">.env</code> file (copy{' '}
           <code className="rounded bg-surface-2 px-1.5 py-0.5">.env.example</code>) and set:

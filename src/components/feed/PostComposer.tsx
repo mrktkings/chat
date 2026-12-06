@@ -394,7 +394,7 @@ export function PostComposer({
           )}
 
           {dragging && (
-            <div className="pointer-events-none absolute -inset-2 z-10 grid place-items-center rounded-2xl border-2 border-dashed border-brand-text bg-surface/90 backdrop-blur-sm">
+            <div className="pointer-events-none absolute -inset-2 z-10 grid place-items-center rounded-xl border-2 border-dashed border-brand bg-surface/95">
               <p className="flex items-center gap-2 text-base font-bold text-ink">
                 <ImagePlus className="size-5 text-brand-text" aria-hidden="true" /> Drop photos or videos
               </p>

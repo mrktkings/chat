@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { AlertTriangle, AtSign, Camera, Check, Eye, EyeOff, Globe, Lock, ShieldCheck, X } from 'lucide-react';
-import { USERNAME_RE } from '../lib/config';
+import { APP_NAME, USERNAME_RE } from '../lib/config';
 import { errorMessage } from '../lib/supabase';
 import { cn } from '../lib/utils';
 import { fetchSignupInfo, signIn, signUp, SignUpError } from '../stores/auth';
@@ -9,7 +9,7 @@ import { uploadMyAvatar } from '../stores/profile';
 import { toast } from '../stores/toast';
 import type { Gender } from '../types';
 import { Button, Field, IconButton, Input, Segmented } from '../components/ui';
-import { DesktopHero, MobileHero } from '../components/HeroScene';
+import { LogoMark } from '../components/Logo';
 import { markWelcome } from '../components/WelcomeModal';
 
 type Mode = 'login' | 'signup';
@@ -21,17 +21,15 @@ export default function AuthPage() {
   const setMode = (m: Mode) => navigate(m === 'signup' ? '/signup' : '/login', { replace: true });
 
   return (
-    <div className="min-h-dvh bg-bg lg:grid lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)]">
-      <DesktopHero />
-      <MobileHero />
-      <main className="relative flex flex-col items-center px-4 pb-10 pt-6 sm:px-8 lg:min-h-dvh lg:justify-center lg:py-10">
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-24 hidden aspect-square w-full max-w-[420px] -translate-x-1/2 rounded-full bg-brand/15 blur-3xl dark:block"
-        />
-        <div className="relative w-full max-w-[440px] animate-rise">
-          <div className="rounded-[1.75rem] border border-line bg-surface/90 p-5 shadow-pop backdrop-blur-xl sm:p-8">
-            <div className="mb-6 grid grid-cols-2 gap-1 rounded-2xl bg-surface-2 p-1" role="tablist" aria-label="Account">
+    <div className="min-h-dvh bg-bg">
+      <main className="flex min-h-dvh flex-col items-center px-4 pb-10 pt-[max(2.5rem,env(safe-area-inset-top))] sm:justify-center sm:px-8 sm:py-12">
+        <div className="w-full max-w-[420px]">
+          <div className="mb-6 flex items-center justify-center gap-2.5">
+            <LogoMark size={32} />
+            <span className="text-lg font-semibold tracking-tight text-ink">{APP_NAME}</span>
+          </div>
+          <div className="rounded-2xl border border-line bg-surface p-5 shadow-soft sm:p-7">
+            <div className="mb-6 grid grid-cols-2 gap-1 rounded-xl bg-surface-2 p-1" role="tablist" aria-label="Account">
               {(['login', 'signup'] as const).map((m) => (
                 <button
                   key={m}
@@ -40,8 +38,8 @@ export default function AuthPage() {
                   aria-selected={mode === m}
                   onClick={() => setMode(m)}
                   className={cn(
-                    'h-10 rounded-xl text-[15px] font-semibold transition-[background-color,color,box-shadow] duration-200',
-                    mode === m ? 'bg-brand-gradient text-white shadow-glow' : 'text-ink-2 hover:text-ink',
+                    'h-9 rounded-lg text-sm font-medium transition-colors duration-150',
+                    mode === m ? 'bg-surface text-ink shadow-sm ring-1 ring-line' : 'text-ink-2 hover:text-ink',
                   )}
                 >
                   {m === 'login' ? 'Log in' : 'Create account'}
@@ -50,9 +48,9 @@ export default function AuthPage() {
             </div>
             {mode === 'login' ? <LoginForm onSwitch={() => setMode('signup')} /> : <SignupForm onSwitch={() => setMode('login')} />}
           </div>
-          <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-xs text-ink-3">
+          <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-xs text-ink-3">
             <ShieldCheck className="size-3.5" aria-hidden="true" />
-            Private to your team · Only members can see chats and posts
+            Private to your team. Only members can see chats and posts.
           </p>
         </div>
       </main>
@@ -127,8 +125,8 @@ function LoginForm({ onSwitch }: { onSwitch: () => void }) {
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <div>
-        <h2 className="font-display text-[1.7rem] font-bold tracking-tight text-ink">Welcome back</h2>
-        <p className="mt-1 text-[15px] text-ink-2">Log in with your username and password.</p>
+        <h1 className="text-xl font-semibold tracking-tight text-ink">Welcome back</h1>
+        <p className="mt-1 text-sm text-ink-2">Use your username and password.</p>
       </div>
 
       {error && (
@@ -300,8 +298,8 @@ function SignupForm({ onSwitch }: { onSwitch: () => void }) {
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <div>
-        <h2 className="font-display text-[1.7rem] font-bold tracking-tight text-ink">Create your account</h2>
-        <p className="mt-1 text-[15px] text-ink-2">Takes less than a minute.</p>
+        <h1 className="text-xl font-semibold tracking-tight text-ink">Create your account</h1>
+        <p className="mt-1 text-sm text-ink-2">You'll be chatting with your team in a minute.</p>
       </div>
 
       {info && !info.reachable && (
@@ -514,20 +512,18 @@ function AccountType({ value, onChange }: { value: boolean; onChange: (v: boolea
               aria-checked={selected}
               onClick={() => onChange(v)}
               className={cn(
-                'relative flex flex-col items-start gap-1 rounded-2xl border p-3 text-left transition-[border-color,background-color,box-shadow] duration-200',
-                selected ? 'border-brand-text bg-brand-soft shadow-glow' : 'border-line bg-surface hover:border-ink-3',
+                'relative flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition-colors duration-150',
+                selected ? 'border-brand bg-brand-soft/50' : 'border-line bg-surface hover:border-ink-3',
               )}
             >
-              <span
-                className={cn('grid size-8 place-items-center rounded-full', selected ? 'bg-brand-gradient text-white' : 'bg-surface-2 text-ink-2')}
-              >
-                <Icon className="size-4" aria-hidden="true" />
+              <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+                <Icon className={cn('size-4', selected ? 'text-brand-text' : 'text-ink-3')} aria-hidden="true" />
+                {title}
               </span>
-              <span className="text-[15px] font-semibold text-ink">{title}</span>
               <span className="text-[12.5px] leading-snug text-ink-2">{text}</span>
               {selected && (
-                <span className="absolute right-2.5 top-2.5 grid size-5 animate-pop-in place-items-center rounded-full bg-brand-gradient text-white">
-                  <Check className="size-3" strokeWidth={3} aria-hidden="true" />
+                <span className="absolute right-2.5 top-2.5 grid size-4 place-items-center rounded-full bg-brand text-on-brand">
+                  <Check className="size-2.5" strokeWidth={3.5} aria-hidden="true" />
                 </span>
               )}
             </button>

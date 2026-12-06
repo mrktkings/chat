@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { MessageCirclePlus } from 'lucide-react';
-import { APP_NAME } from '../lib/config';
 import { cn } from '../lib/utils';
 import { ChatList } from '../components/chat/ChatList';
 import { ConversationView } from '../components/chat/ConversationView';
 import { NewChatModal } from '../components/chat/NewChatModal';
-import { ChatsArt, StarField } from '../components/art';
+import { ChatsArt } from '../components/art';
 import { Button } from '../components/ui';
 
 export default function ChatsPage() {
@@ -29,21 +28,13 @@ export default function ChatsPage() {
 function NoChatSelected() {
   const [open, setOpen] = useState(false);
   return (
-    <div className="relative flex h-full w-full flex-col items-center justify-center gap-4 overflow-hidden bg-chat px-6 text-center">
-      <StarField count={40} tone="brand" seed={21} />
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 size-[480px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand/10 blur-3xl"
-      />
-      <ChatsArt className="relative w-[260px]" />
-      <div className="relative animate-rise">
-        <h2 className="font-display text-3xl font-bold tracking-tight text-ink">
-          Welcome to <span className="text-gradient animate-gradient dark:inline hidden">{APP_NAME}</span>
-          <span className="text-brand-text dark:hidden">{APP_NAME}</span>
-        </h2>
-        <p className="mt-2 max-w-sm text-[15px] text-ink-2">Pick a chat on the left, or start a new conversation with your team.</p>
+    <div className="flex h-full w-full flex-col items-center justify-center gap-4 bg-chat px-6 text-center">
+      <ChatsArt />
+      <div>
+        <h2 className="text-lg font-semibold text-ink">No chat selected</h2>
+        <p className="mt-1 max-w-sm text-sm text-ink-3">Pick a conversation from the list, or start a new one.</p>
       </div>
-      <Button size="lg" className="relative" onClick={() => setOpen(true)}>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
         <MessageCirclePlus className="size-4" aria-hidden="true" /> New chat
       </Button>
       <NewChatModal open={open} onClose={() => setOpen(false)} />

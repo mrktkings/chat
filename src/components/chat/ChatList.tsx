@@ -109,12 +109,12 @@ export function ChatList({ activeId }: { activeId?: string }) {
               <IconButton label="Back to all chats" onClick={() => setFilter('all')} className="-ml-2">
                 <ArrowLeft />
               </IconButton>
-              <h1 className="truncate font-display text-[1.6rem] font-bold tracking-tight text-ink">Requests</h1>
+              <h1 className="truncate text-2xl font-bold tracking-tight text-ink">Requests</h1>
             </div>
           ) : (
-            <h1 className="font-display text-[1.75rem] font-bold tracking-tight text-ink">Chats</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-ink">Chats</h1>
           )}
-          <IconButton label="New chat" variant="primary" onClick={() => setNewOpen(true)}>
+          <IconButton label="New chat" variant="soft" onClick={() => setNewOpen(true)}>
             <MessageCirclePlus />
           </IconButton>
         </div>
@@ -131,7 +131,7 @@ export function ChatList({ activeId }: { activeId?: string }) {
               onClick={() => setFilter(value)}
               className={cn(
                 'relative flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-[background-color,color,box-shadow] duration-200 pointer-coarse:after:absolute pointer-coarse:after:-inset-y-1.5 pointer-coarse:after:inset-x-0',
-                filter === value ? 'bg-brand-gradient text-white shadow-glow' : 'bg-surface-2 text-ink-2 hover:text-ink',
+                filter === value ? 'bg-ink text-surface' : 'bg-surface-2 text-ink-2 hover:text-ink',
               )}
             >
               {value === 'requests' && <Inbox className="size-3.5" aria-hidden="true" />}
@@ -140,7 +140,7 @@ export function ChatList({ activeId }: { activeId?: string }) {
                 <span
                   className={cn(
                     'grid h-4 min-w-4 place-items-center rounded-full px-1 text-[10px] font-bold',
-                    filter === value ? 'bg-white/25 text-white' : 'bg-accent text-on-accent',
+                    filter === value ? 'bg-surface/25 text-surface' : 'bg-accent text-on-accent',
                   )}
                 >
                   {requests}
@@ -194,7 +194,7 @@ export function ChatList({ activeId }: { activeId?: string }) {
           )
         ) : (
           <>
-            {filter === 'all' && !q && <OnlineNowRow size={50} className="px-3 pb-1 pt-1" />}
+            {filter === 'all' && !q && <OnlineNowRow size={46} className="border-b border-line px-2 pb-2" />}
             {filter === 'all' && requests > 0 && !q && <RequestsEntry count={requests} onOpen={() => setFilter('requests')} />}
             {filter === 'requests' && list.length > 0 && (
               <p className="flex items-start gap-2 px-5 pb-2 pt-1 text-[13px] text-ink-2">
@@ -203,8 +203,8 @@ export function ChatList({ activeId }: { activeId?: string }) {
               </p>
             )}
             <ul className="flex flex-col gap-0.5 px-2 pt-1">
-              {list.map((c, i) => (
-                <li key={c.id} className="animate-rise" style={{ animationDelay: `${Math.min(i, 10) * 25}ms` }}>
+              {list.map((c) => (
+                <li key={c.id}>
                   <ConversationRow c={c} title={titleOf(c)} active={c.id === activeId} />
                 </li>
               ))}
@@ -249,11 +249,10 @@ function RequestsEntry({ count, onOpen }: { count: number; onOpen: () => void })
       <button
         type="button"
         onClick={onOpen}
-        className="group flex w-full animate-rise items-center gap-3 rounded-2xl border border-brand-text/25 bg-brand-soft/70 px-3 py-2.5 text-left transition-colors hover:bg-brand-soft"
+        className="group flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors hover:bg-surface-2"
       >
-        <span className="relative grid size-[50px] shrink-0 place-items-center rounded-full bg-brand-gradient text-white shadow-glow">
-          <span className="absolute inset-0 animate-ping-soft rounded-full bg-brand/40" aria-hidden="true" />
-          <Inbox className="relative size-5" aria-hidden="true" />
+        <span className="grid size-12 shrink-0 place-items-center rounded-full bg-surface-2 text-ink-2">
+          <Inbox className="size-5" aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block font-semibold text-ink">Message requests</span>
@@ -297,12 +296,11 @@ export function ConversationRow({ c, title, active }: { c: Conversation; title: 
       to={`/chats/${c.id}`}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'relative flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors duration-150',
-        active ? 'bg-brand-soft' : unread ? 'bg-brand-soft/35 hover:bg-brand-soft/60' : 'hover:bg-surface-2',
+        'relative flex items-center gap-3 rounded-xl px-2.5 py-2 transition-colors duration-150',
+        active ? 'bg-surface-2' : 'hover:bg-surface-2/70',
       )}
     >
-      {active && <span aria-hidden="true" className="absolute inset-y-3 left-0 w-1 rounded-full bg-brand-gradient" />}
-      <ConversationAvatar conversation={c} size={50} />
+      <ConversationAvatar conversation={c} size={48} />
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-2">
           <span className={cn('truncate text-[15px] text-ink', unread ? 'font-bold' : 'font-semibold')}>{title}</span>
@@ -318,7 +316,7 @@ export function ConversationRow({ c, title, active }: { c: Conversation; title: 
               </span>
             ) : draft && typers.length === 0 ? (
               <>
-                <span className="shrink-0 font-semibold text-accent">Draft:</span>
+                <span className="shrink-0 font-medium text-danger">Draft:</span>
                 <span className="truncate">{draft}</span>
               </>
             ) : typers.length > 0 ? (
@@ -331,7 +329,7 @@ export function ConversationRow({ c, title, active }: { c: Conversation; title: 
                 typing
               </span>
             ) : c.last_message_preview === null ? (
-              <span className="truncate italic text-ink-3">{c.type === 'group' ? 'New group' : 'Say hello 👋'}</span>
+              <span className="truncate italic text-ink-3">{c.type === 'group' ? 'New group' : 'No messages yet'}</span>
             ) : (
               <>
                 {prefix && <span className="shrink-0">{prefix}</span>}
@@ -343,7 +341,7 @@ export function ConversationRow({ c, title, active }: { c: Conversation; title: 
             )}
           </span>
           {request && (
-            <span className="shrink-0 rounded-full bg-accent px-1.5 py-px text-[10px] font-bold uppercase tracking-wide text-on-accent">Request</span>
+            <span className="shrink-0 rounded-md bg-surface-2 px-1.5 py-px text-[11px] font-medium text-ink-2">Request</span>
           )}
           {c.pinned && <Pin className="size-3.5 shrink-0 rotate-45 text-ink-3" aria-label="Pinned" />}
           {c.muted && <BellOff className="size-3.5 shrink-0 text-ink-3" aria-label="Muted" />}

@@ -51,7 +51,7 @@ async function applySession(session: Session | null) {
 export async function loadMyProfile() {
   const session = useAuth.getState().session;
   if (!session) return;
-  const { data, error } = await supabase.from('fc_profiles').select('*').eq('id', session.user.id).maybeSingle();
+  const { data, error } = await supabase.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
   if (error) {
     useAuth.setState({ status: 'signedIn', problem: 'error' });
     return;

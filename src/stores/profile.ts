@@ -20,7 +20,7 @@ export async function uploadMyAvatar(file: File): Promise<Profile> {
   const path = `${me}/${uuid()}.${blob.type === 'image/webp' ? 'webp' : 'jpg'}`;
   await uploadObject(BUCKETS.avatars, path, blob, blob.type);
   const old = useAuth.getState().profile?.avatar_path;
-  const { data, error } = await supabase.from('fc_profiles').update({ avatar_path: path }).eq('id', me).select().single();
+  const { data, error } = await supabase.from('profiles').update({ avatar_path: path }).eq('id', me).select().single();
   if (error) {
     void removeObjects(BUCKETS.avatars, [path]);
     throw error;
@@ -35,7 +35,7 @@ export async function uploadMyAvatar(file: File): Promise<Profile> {
 export async function removeMyAvatar(): Promise<void> {
   const me = await currentUserId();
   const old = useAuth.getState().profile?.avatar_path;
-  const { data, error } = await supabase.from('fc_profiles').update({ avatar_path: null }).eq('id', me).select().single();
+  const { data, error } = await supabase.from('profiles').update({ avatar_path: null }).eq('id', me).select().single();
   if (error) throw error;
   upsertProfile(data as Profile);
   if (old) void removeObjects(BUCKETS.avatars, [old]);
@@ -47,7 +47,7 @@ export type ProfilePatch = Partial<
 
 export async function updateMyProfile(patch: ProfilePatch): Promise<Profile> {
   const me = await currentUserId();
-  const { data, error } = await supabase.from('fc_profiles').update(patch).eq('id', me).select().single();
+  const { data, error } = await supabase.from('profiles').update(patch).eq('id', me).select().single();
   if (error) throw error;
   const profile = data as Profile;
   upsertProfile(profile);
@@ -65,12 +65,12 @@ export async function changePassword(current: string, next: string): Promise<voi
 }
 
 export async function adminSetMember(userId: string, patch: { active?: boolean; is_admin?: boolean }) {
-  const { error } = await supabase.rpc('fc_admin_set_member', {
+  const { error } = await supabase.rpc('admin_set_member', {
     p_user: userId,
     p_active: patch.active ?? null,
     p_is_admin: patch.is_admin ?? null,
   });
   if (error) throw error;
-  const { data } = await supabase.from('fc_profiles').select('*').eq('id', userId).maybeSingle();
+  const { data } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
   if (data) upsertProfile(data as Profile);
 }

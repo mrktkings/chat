@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0a0910" />
+    <meta name="theme-color" content="#0f0f11" />
     <meta name="description" content="Your team's private chat, file sharing and feed." />
     <meta name="color-scheme" content="dark light" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -19,13 +19,13 @@
       // apply the saved theme before the first paint (no white flash)
       (function () {
         try {
-          // dark (purple & black) unless the person picked light, or "auto" on a light device
+          // dark unless the person picked light, or "auto" on a light device
           var p = localStorage.getItem('fc-theme');
           var dark = p !== 'light' && !(p === 'system' && window.matchMedia('(prefers-color-scheme: light)').matches);
           if (dark) document.documentElement.classList.add('dark');
-          // colour vibe picked in Settings → Appearance (grape is the default)
+          // accent colour picked in Settings → Appearance (violet is the default)
           var a = localStorage.getItem('fc-accent');
-          if (a && a !== 'grape') document.documentElement.setAttribute('data-accent', a);
+          if (a === 'blue' || a === 'green' || a === 'pink' || a === 'orange') document.documentElement.setAttribute('data-accent', a);
         } catch (e) {}
       })();
     </script>

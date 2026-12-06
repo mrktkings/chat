@@ -38,7 +38,7 @@ onSignOut(() => set(initialState()));
 
 const PAGE = 10;
 const SELECT =
-  'id, author_id, body, media, visibility, created_at, edited_at, pinned_at, likes:fc_post_likes(user_id), comment_count:fc_post_comments(count), audience:fc_post_audience(user_id)';
+  'id, author_id, body, media, visibility, created_at, edited_at, pinned_at, likes:post_likes(user_id), comment_count:post_comments(count), audience:post_audience(user_id)';
 
 type Row = Omit<Post, 'likes' | 'comment_count' | 'audience'> & {
   likes?: { user_id: string }[] | null;
@@ -97,7 +97,7 @@ export async function loadPosts(key: string, reset = false) {
   if (!reset && list?.loaded && !list.hasMore) return;
   setList(key, { loading: true, error: null });
   try {
-    let q = supabase.from('fc_posts').select(SELECT).order('created_at', { ascending: false }).limit(PAGE);
+    let q = supabase.from('posts').select(SELECT).order('created_at', { ascending: false }).limit(PAGE);
     if (key.startsWith('user:')) q = q.eq('author_id', key.slice(5));
     const lastId = !reset && list?.ids.length ? list.ids[list.ids.length - 1] : null;
     const last = lastId ? get().byId[lastId] : null;
@@ -123,7 +123,7 @@ export async function loadPosts(key: string, reset = false) {
 
 export async function loadPinned() {
   const { data, error } = await supabase
-    .from('fc_posts')
+    .from('posts')
     .select(SELECT)
     .not('pinned_at', 'is', null)
     .order('pinned_at', { ascending: false })
@@ -139,14 +139,14 @@ export async function loadPinned() {
 
 /** Admins: pin an announcement (posts shared with everyone) to the top of the feed. */
 export async function pinPost(post: Post, pin: boolean) {
-  const { error } = await supabase.rpc('fc_pin_post', { p_post: post.id, p_pin: pin });
+  const { error } = await supabase.rpc('pin_post', { p_post: post.id, p_pin: pin });
   if (error) throw error;
   patchPost(post.id, { pinned_at: pin ? new Date().toISOString() : null });
   await loadPinned();
 }
 
 export async function fetchPost(id: string): Promise<Post | null> {
-  const { data, error } = await supabase.from('fc_posts').select(SELECT).eq('id', id).maybeSingle();
+  const { data, error } = await supabase.from('posts').select(SELECT).eq('id', id).maybeSingle();
   if (error) throw error;
   if (!data) {
     removeFromLists(id);
@@ -193,7 +193,7 @@ export async function createPost(input: NewPostInput, onProgress?: (p: number) =
 
   if (jobs.length) await uploadMany(jobs, onProgress);
 
-  const { error } = await supabase.rpc('fc_create_post', {
+  const { error } = await supabase.rpc('create_post', {
     p_id: postId,
     p_body: input.body,
     p_media: media,
@@ -215,7 +215,7 @@ export async function createPost(input: NewPostInput, onProgress?: (p: number) =
 }
 
 export async function updatePost(post: Post, body: string, visibility: Visibility, audience: string[]) {
-  const { error } = await supabase.rpc('fc_update_post', {
+  const { error } = await supabase.rpc('update_post', {
     p_id: post.id,
     p_body: body,
     p_visibility: visibility,
@@ -226,7 +226,7 @@ export async function updatePost(post: Post, body: string, visibility: Visibilit
 }
 
 export async function deletePost(post: Post) {
-  const { data, error } = await supabase.from('fc_posts').delete().eq('id', post.id).select('id');
+  const { data, error } = await supabase.from('posts').delete().eq('id', post.id).select('id');
   if (error) throw error;
   if (!data || data.length === 0) throw new Error('You cannot delete this post');
   removeFromLists(post.id);
@@ -241,8 +241,8 @@ export async function toggleLike(post: Post) {
   const liked = post.likes.includes(me);
   patchPost(post.id, { likes: liked ? post.likes.filter((id) => id !== me) : [...post.likes, me] });
   const { error } = liked
-    ? await supabase.from('fc_post_likes').delete().eq('post_id', post.id).eq('user_id', me)
-    : await supabase.from('fc_post_likes').insert({ post_id: post.id, user_id: me });
+    ? await supabase.from('post_likes').delete().eq('post_id', post.id).eq('user_id', me)
+    : await supabase.from('post_likes').insert({ post_id: post.id, user_id: me });
   if (error && error.code !== '23505') {
     patchPost(post.id, { likes: post.likes });
     toastError(error);
@@ -254,7 +254,7 @@ export async function loadComments(postId: string) {
   set((s) => ({ commentsLoading: { ...s.commentsLoading, [postId]: true } }));
   try {
     const { data, error } = await supabase
-      .from('fc_post_comments')
+      .from('post_comments')
       .select('*')
       .eq('post_id', postId)
       .order('created_at', { ascending: true })
@@ -275,7 +275,7 @@ export async function addComment(postId: string, body: string) {
   const text = body.trim();
   if (!me || !text) return;
   const { data, error } = await supabase
-    .from('fc_post_comments')
+    .from('post_comments')
     .insert({ id: uuid(), post_id: postId, author_id: me, body: text })
     .select()
     .single();
@@ -292,7 +292,7 @@ function appendComment(c: Comment) {
 }
 
 export async function deleteComment(c: Comment) {
-  const { data, error } = await supabase.from('fc_post_comments').delete().eq('id', c.id).select('id');
+  const { data, error } = await supabase.from('post_comments').delete().eq('id', c.id).select('id');
   if (error) throw error;
   if (!data || data.length === 0) throw new Error('You cannot delete this comment');
   dropComment(c.id, c.post_id);

@@ -32,9 +32,9 @@ type Variant = 'primary' | 'secondary' | 'soft' | 'ghost' | 'danger' | 'danger-s
 type Size = 'sm' | 'md' | 'lg';
 
 const variantClass: Record<Variant, string> = {
-  primary: 'bg-brand-gradient text-on-brand shadow-glow hover:brightness-110 active:brightness-95',
+  primary: 'bg-brand text-on-brand hover:bg-brand-strong active:bg-brand-strong',
   secondary: 'bg-surface text-ink border border-line hover:bg-surface-2 active:bg-surface-3',
-  soft: 'bg-brand-soft text-brand-text hover:brightness-95 active:brightness-90',
+  soft: 'bg-brand-soft text-brand-text hover:bg-brand-soft/70',
   ghost: 'text-ink-2 hover:bg-surface-2 hover:text-ink active:bg-surface-3',
   danger: 'bg-danger-fill text-white hover:bg-danger-fill-strong active:bg-danger-fill-strong',
   'danger-soft': 'bg-danger-soft text-danger hover:brightness-95 active:brightness-90',
@@ -52,8 +52,8 @@ function positioned(className?: string) {
 
 const sizeClass: Record<Size, string> = {
   sm: `h-9 px-3 text-sm rounded-lg gap-1.5 ${HIT_Y}`,
-  md: 'h-11 px-4 text-[15px] rounded-xl gap-2',
-  lg: 'h-12 px-5 text-base rounded-xl gap-2',
+  md: 'h-10 px-4 text-[15px] rounded-xl gap-2',
+  lg: 'h-11 px-5 text-[15px] rounded-xl gap-2',
 };
 
 export interface ButtonProps extends ComponentProps<'button'> {
@@ -70,7 +70,7 @@ export function Button({ variant = 'primary', size = 'md', loading, block, class
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        'inline-flex select-none items-center justify-center whitespace-nowrap font-semibold transition-[background-color,color,filter,opacity,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50',
+        'inline-flex select-none items-center justify-center whitespace-nowrap font-semibold transition-[background-color,color,opacity] duration-150 disabled:pointer-events-none disabled:opacity-50',
         size === 'sm' && positioned(className),
         variantClass[variant],
         sizeClass[size],
@@ -100,7 +100,7 @@ const iconSize = {
 const iconVariant = {
   ghost: 'text-ink-2 hover:bg-surface-2 hover:text-ink active:bg-surface-3',
   soft: 'bg-surface-2 text-ink-2 hover:bg-surface-3 hover:text-ink',
-  primary: 'bg-brand-gradient text-on-brand shadow-glow hover:brightness-110',
+  primary: 'bg-brand text-on-brand hover:bg-brand-strong',
   secondary: 'bg-surface text-ink-2 border border-line hover:bg-surface-2 hover:text-ink',
 };
 
@@ -111,7 +111,7 @@ export function IconButton({ label, size = 'md', variant = 'ghost', active, clas
       aria-label={label}
       title={label}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-full transition-[background-color,color,filter,transform] duration-150 active:scale-95 disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-5',
+        'inline-flex shrink-0 items-center justify-center rounded-full transition-[background-color,color] duration-150 disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-5',
         size !== 'lg' && positioned(className),
         iconSize[size],
         iconVariant[variant],
@@ -130,13 +130,13 @@ export function IconButton({ label, size = 'md', variant = 'ghost', active, clas
 /* ------------------------------------------------------------------ */
 
 const fieldBase =
-  'w-full rounded-xl border bg-surface text-ink placeholder:text-ink-3 outline-none transition-[border-color,box-shadow] duration-150 focus:border-brand-text focus:ring-3 focus:ring-brand/20 disabled:opacity-60';
+  'w-full rounded-xl border bg-surface text-ink placeholder:text-ink-3 outline-none transition-[border-color,box-shadow] duration-150 focus:border-brand focus:ring-2 focus:ring-brand/15 disabled:opacity-60';
 
 export function Input({ className, invalid, ...rest }: ComponentProps<'input'> & { invalid?: boolean }) {
   return (
     <input
       aria-invalid={invalid || undefined}
-      className={cn(fieldBase, 'h-11 px-3.5 text-base md:text-[15px]', invalid ? 'border-danger' : 'border-line', className)}
+      className={cn(fieldBase, 'h-10 px-3 text-base md:text-[15px]', invalid ? 'border-danger' : 'border-line', className)}
       {...rest}
     />
   );
@@ -233,7 +233,7 @@ export function Switch({
         onClick={() => onChange(!checked)}
         className={cn(
           'relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors duration-200 disabled:opacity-50 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2',
-          checked ? 'bg-brand-gradient' : 'bg-surface-3',
+          checked ? 'bg-brand' : 'bg-surface-3',
         )}
       >
         <span
@@ -289,7 +289,7 @@ export function Segmented<T extends string>({
             onClick={() => onChange(o.value)}
             className={cn(
               'relative flex h-9 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-medium transition-colors duration-150 [&_svg]:size-4 pointer-coarse:after:absolute pointer-coarse:after:-inset-x-0.5 pointer-coarse:after:-inset-y-1',
-              selected ? 'bg-surface text-brand-text shadow-sm ring-1 ring-brand/35' : 'text-ink-2 hover:text-ink',
+              selected ? 'bg-surface text-ink shadow-sm ring-1 ring-line' : 'text-ink-2 hover:text-ink',
             )}
           >
             {o.icon}
@@ -318,7 +318,7 @@ export function Badge({
     brand: 'bg-brand-soft text-brand-text',
     muted: 'bg-surface-2 text-ink-2',
     danger: 'bg-danger-soft text-danger',
-    gradient: 'bg-brand-gradient text-white',
+    gradient: 'bg-brand text-white',
   };
   return (
     <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold [&_svg]:size-3', tones[tone], className)}>
@@ -332,8 +332,8 @@ export function CountBadge({ count, muted, label = 'unread', className }: { coun
   return (
     <span
       className={cn(
-        'inline-flex h-5 min-w-5 animate-pop-in items-center justify-center rounded-full px-1.5 text-[11px] font-bold tabular-nums',
-        muted ? 'bg-surface-3 text-ink-2' : 'bg-brand-gradient text-on-brand shadow-glow',
+        'inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums',
+        muted ? 'bg-surface-3 text-ink-2' : 'bg-brand text-on-brand',
         className,
       )}
     >
@@ -360,13 +360,17 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={cn('flex animate-rise flex-col items-center justify-center px-6 py-12 text-center', className)}>
+    <div className={cn('flex flex-col items-center justify-center px-6 py-12 text-center', className)}>
       {art ? (
-        <div className="mb-5">{art}</div>
+        <div className="mb-4">{art}</div>
       ) : (
-        icon && <div className="mb-4 grid size-14 place-items-center rounded-2xl bg-brand-gradient text-white shadow-glow [&_svg]:size-7">{icon}</div>
+        icon && (
+          <div className="mb-4 grid size-14 place-items-center rounded-2xl border border-line bg-surface-2 text-ink-3 [&_svg]:size-6 [&_svg]:stroke-[1.75]">
+            {icon}
+          </div>
+        )
       )}
-      <h3 className="font-display text-lg font-semibold text-ink">{title}</h3>
+      <h3 className="text-base font-semibold text-ink">{title}</h3>
       {body && <p className="mt-1 max-w-sm text-sm text-ink-2">{body}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>

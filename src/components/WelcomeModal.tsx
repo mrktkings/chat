@@ -4,7 +4,6 @@ import { ChevronRight, MessageCirclePlus, Newspaper, SlidersHorizontal, X, type 
 import { APP_NAME } from '../lib/config';
 import { useAuth } from '../stores/auth';
 import { Avatar } from './Avatar';
-import { Confetti, StarField } from './art';
 import { Button, IconButton } from './ui';
 import { Modal } from './ui/Modal';
 
@@ -29,12 +28,12 @@ function wantsWelcome() {
 }
 
 const STEPS: Array<{ icon: LucideIcon; title: string; text: string; to: string }> = [
-  { icon: MessageCirclePlus, title: 'Say hi to someone', text: 'Find a teammate and start a chat', to: '/people' },
-  { icon: Newspaper, title: 'Post your first update', text: 'Share a photo, video or news with the team', to: '/feed' },
-  { icon: SlidersHorizontal, title: 'Set your status & privacy', text: 'Away, do not disturb, public or private', to: '/settings' },
+  { icon: MessageCirclePlus, title: 'Message a teammate', text: 'Find someone in People and start a chat', to: '/people' },
+  { icon: Newspaper, title: 'Post an update', text: 'Share a photo, a video or some news', to: '/feed' },
+  { icon: SlidersHorizontal, title: 'Status and privacy', text: 'Away, do not disturb, public or private', to: '/settings' },
 ];
 
-/** A one-time "you're in!" card with confetti, shown right after creating an account. */
+/** A one-time welcome card, shown right after creating an account. */
 export function WelcomeModal() {
   const me = useAuth((s) => s.profile);
   const [open, setOpen] = useState(wantsWelcome);
@@ -53,41 +52,39 @@ export function WelcomeModal() {
 
   return (
     <Modal open onClose={close} size="md" bare headerless label={`Welcome to ${APP_NAME}`}>
-      <div className="relative overflow-hidden bg-hero px-6 pb-7 pt-9 text-center text-white">
-        <StarField count={30} seed={9} />
-        <Confetti />
-        <IconButton label="Close" onClick={close} className="absolute right-3 top-3 text-white/80 hover:bg-white/10 hover:text-white">
+      <div className="relative flex items-center gap-4 border-b border-line px-5 pb-5 pt-6">
+        <Avatar profile={me} size={52} />
+        <div className="min-w-0 flex-1 pr-8">
+          <h2 className="text-xl font-semibold leading-tight text-ink">Welcome, {first}</h2>
+          <p className="mt-0.5 text-sm text-ink-2">Your account is ready. A few places to start:</p>
+        </div>
+        <IconButton label="Close" onClick={close} className="absolute right-3 top-3">
           <X />
         </IconButton>
-        <div className="relative mx-auto w-fit animate-pop-in">
-          <Avatar profile={me} size={76} ring />
-        </div>
-        <h2 className="relative mt-4 font-display text-[1.75rem] font-bold leading-tight">Welcome, {first}!</h2>
-        <p className="relative mt-1 text-[15px] text-white/80">You're in. Here's how to get going:</p>
       </div>
-      <ul className="flex flex-col gap-1 p-3">
-        {STEPS.map(({ icon: Icon, title, text, to }, i) => (
-          <li key={to} className="animate-rise" style={{ animationDelay: `${150 + i * 90}ms` }}>
+      <ul className="flex flex-col p-2">
+        {STEPS.map(({ icon: Icon, title, text, to }) => (
+          <li key={to}>
             <button
               type="button"
               onClick={() => go(to)}
-              className="group flex w-full items-center gap-3 rounded-2xl p-3 text-left transition-colors hover:bg-surface-2"
+              className="group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-surface-2"
             >
-              <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-gradient text-white shadow-glow">
-                <Icon className="size-5" aria-hidden="true" />
+              <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-line text-ink-2">
+                <Icon className="size-[18px]" aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block font-semibold text-ink">{title}</span>
+                <span className="block text-[15px] font-medium text-ink">{title}</span>
                 <span className="block text-[13px] text-ink-2">{text}</span>
               </span>
-              <ChevronRight className="size-5 text-ink-3 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              <ChevronRight className="size-4 text-ink-3" aria-hidden="true" />
             </button>
           </li>
         ))}
       </ul>
       <div className="px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-        <Button block size="lg" onClick={close} data-autofocus>
-          Let's go
+        <Button block onClick={close} data-autofocus>
+          Get started
         </Button>
       </div>
     </Modal>

@@ -2,7 +2,7 @@
 //
 // Creates a confirmed auth user that logs in with USERNAME + PASSWORD
 // (no real email needed, no confirmation emails are sent) and the matching
-// fc_profiles row. Works the same no matter how email confirmation is set
+// freechat.profiles row. Works the same no matter how email confirmation is set
 // up for the other apps in a shared Supabase project.
 //
 // Deploy with JWT verification turned OFF (people call it before they
@@ -19,6 +19,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 
 // Must match AUTH_EMAIL_DOMAIN in src/lib/config.ts
 const EMAIL_DOMAIN = 'freechat.local';
+// Must match DB_SCHEMA in src/lib/config.ts (the app's tables are not in "public")
+const DB_SCHEMA = 'freechat';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_KEY = Deno.env.get('FC_SERVICE_ROLE_KEY') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -105,12 +107,13 @@ Deno.serve(async (req: Request) => {
   }
 
   const admin = createClient(SUPABASE_URL, SERVICE_KEY, {
+    db: { schema: DB_SCHEMA },
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const existing = await admin.from('fc_profiles').select('id').eq('username', username).maybeSingle();
+  const existing = await admin.from('profiles').select('id').eq('username', username).maybeSingle();
   if (existing.error) {
-    return json({ error: `Database error: ${existing.error.message}. Did you run supabase/schema.sql?` }, 500);
+    return json({ error: `Database error: ${existing.error.message}. Did you run supabase/schema.sql and add "freechat" to Exposed schemas?` }, 500);
   }
   if (existing.data) return taken();
 
@@ -149,7 +152,7 @@ Deno.serve(async (req: Request) => {
 
   if (!userId) return json({ error: 'Could not create the account' }, 500);
 
-  const profile = await admin.from('fc_profiles').insert({
+  const profile = await admin.from('profiles').insert({
     id: userId,
     username,
     full_name: fullName,

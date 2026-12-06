@@ -46,15 +46,15 @@ export function IncomingRequest({ conv }: { conv: Conversation }) {
 
   return (
     <div className={panel} role="region" aria-label={isGroup ? 'Group invite' : 'Message request'}>
-      <div className="mx-auto flex max-w-xl animate-rise flex-col items-center text-center">
+      <div className="mx-auto flex max-w-xl flex-col items-center text-center">
         {isGroup ? (
-          <span className="grid size-12 place-items-center rounded-full bg-brand-gradient text-white shadow-glow">
+          <span className="grid size-12 place-items-center rounded-full bg-surface-2 text-ink-2">
             <Lock className="size-5" aria-hidden="true" />
           </span>
         ) : (
           <UserAvatar userId={otherId} size={56} />
         )}
-        <p className="mt-3 font-display text-lg font-semibold text-ink">
+        <p className="mt-3 text-base font-semibold text-ink">
           {isGroup ? `${inviter ? firstName(inviter.full_name) : 'Someone'} invited you to join ${conv.title || 'a group'}` : `${name} wants to chat`}
         </p>
         {!isGroup && details && <p className="text-[13px] text-ink-3">{details}</p>}

@@ -10,24 +10,19 @@ type MiniProfile = Pick<Profile, 'id' | 'full_name' | 'avatar_path'> & {
   presence?: Presence;
 };
 
-/** Colourful gradients for people without a photo (picked from their id, so it never changes). */
-const GRADIENTS: Array<[string, string]> = [
-  ['#7c5cff', '#b14cff'],
-  ['#5b7cfa', '#7c5cff'],
-  ['#ff5fa2', '#a855f7'],
-  ['#f59e0b', '#ec4899'],
-  ['#10b981', '#3b82f6'],
-  ['#06b6d4', '#6366f1'],
-  ['#f43f5e', '#f97316'],
-  ['#8b5cf6', '#ec4899'],
-];
+/** Muted, flat colours for people without a photo (picked from their id, so it never changes). */
+const TONES = ['#6e56cf', '#2f6fd0', '#0f8a7e', '#3f7d20', '#a86a12', '#c4511f', '#c0365f', '#5b6475'];
 
-export function gradientFor(id?: string | null): CSSProperties {
+function toneFor(id?: string | null): string {
   let h = 0;
   const s = id ?? '';
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-  const [a, b] = GRADIENTS[h % GRADIENTS.length];
-  return { backgroundImage: `linear-gradient(135deg, ${a}, ${b})` };
+  return TONES[h % TONES.length];
+}
+
+/** Background for an initials avatar (name kept from when these were gradients). */
+export function gradientFor(id?: string | null): CSSProperties {
+  return { backgroundColor: toneFor(id) };
 }
 
 /**
@@ -35,11 +30,7 @@ export function gradientFor(id?: string | null): CSSProperties {
  * Mixed with the text colour so it stays legible on light and dark backgrounds.
  */
 export function nameColorFor(id?: string | null): CSSProperties {
-  let h = 0;
-  const s = id ?? '';
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-  const [a] = GRADIENTS[h % GRADIENTS.length];
-  return { color: `color-mix(in oklab, ${a} 72%, var(--fc-ink))` };
+  return { color: `color-mix(in oklab, ${toneFor(id)} 75%, var(--fc-ink))` };
 }
 
 const DOT_COLOR: Record<Exclude<PresenceState, 'offline'>, string> = {
@@ -78,7 +69,7 @@ export function Avatar({
   online?: boolean;
   /** explicit dot state (wins over `online`) */
   presence?: PresenceState;
-  /** gradient ring, e.g. for new team members */
+  /** a hairline edge (used for my own avatar) */
   ring?: boolean;
   className?: string;
 }) {
@@ -102,10 +93,10 @@ export function Avatar({
     ) : (
       <span
         aria-hidden="true"
-        className="grid size-full select-none place-items-center rounded-full font-display font-semibold text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.25)]"
+        className="grid size-full select-none place-items-center rounded-full font-semibold tracking-tight text-white"
         style={{
           ...gradientFor(profile?.id),
-          fontSize: Math.max(10, Math.round(size * 0.4)),
+          fontSize: Math.max(10, Math.round(size * 0.38)),
         }}
       >
         {initials(profile?.full_name)}
@@ -114,13 +105,8 @@ export function Avatar({
 
   return (
     <span className={cn('relative inline-flex shrink-0', className)} style={{ width: size, height: size }}>
-      {ring ? (
-        <span className="size-full rounded-full bg-brand-gradient p-[2px]">
-          <span className="block size-full rounded-full bg-surface p-[2px]">{face}</span>
-        </span>
-      ) : (
-        face
-      )}
+      {face}
+      {ring && <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-full ring-1 ring-inset ring-black/10 dark:ring-white/10" />}
       <PresenceDot state={state} size={dot} />
     </span>
   );

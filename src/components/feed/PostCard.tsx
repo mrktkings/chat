@@ -9,8 +9,7 @@ import { addComment, deleteComment, deletePost, loadComments, pinPost, toggleLik
 import { useTeam } from '../../stores/team';
 import { toast, toastError } from '../../stores/toast';
 import type { Comment, Post } from '../../types';
-import { Avatar, gradientFor } from '../Avatar';
-import { StarField } from '../art';
+import { Avatar } from '../Avatar';
 import { RichText } from '../chat/MessageBubble';
 import { MediaGrid } from '../media';
 import { IconButton, Spinner } from '../ui';
@@ -44,9 +43,6 @@ function PostCardImpl({ post }: { post: Post }) {
 
   const body = post.body ?? '';
   const long = body.length > 480 || body.split('\n').length > 9;
-  // a short text-only post gets a big colourful card (posts with links read better as normal text)
-  const banner =
-    post.media.length === 0 && body.trim().length > 0 && body.length <= 140 && body.split('\n').length <= 4 && !/https?:\/\//i.test(body);
 
   const like = () => {
     if (!liked) {
@@ -92,17 +88,16 @@ function PostCardImpl({ post }: { post: Post }) {
   return (
     <article
       className={cn(
-        'overflow-hidden rounded-3xl border bg-surface shadow-soft transition-shadow duration-200 hover:shadow-pop',
-        post.pinned_at ? 'border-brand-text/40 shadow-glow' : 'border-line',
+        'overflow-hidden rounded-xl border border-line bg-surface',
       )}
       aria-label={`Post by ${author?.full_name ?? 'someone'}`}
     >
       {post.pinned_at && (
-        <div className="flex items-center gap-1.5 bg-brand-gradient px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-white">
-          <Pin className="size-3.5 rotate-45" aria-hidden="true" /> Pinned announcement
+        <div className="flex items-center gap-1.5 px-4 pt-3 text-xs font-medium text-ink-3">
+          <Pin className="size-3.5 rotate-45" aria-hidden="true" /> Pinned
         </div>
       )}
-      <header className="flex items-start gap-3 px-4 pt-4">
+      <header className={cn('flex items-start gap-3 px-4', post.pinned_at ? 'pt-2' : 'pt-4')}>
         <Link to={`/u/${post.author_id}`} className="shrink-0 rounded-full" aria-label={author?.full_name ?? 'Profile'}>
           <Avatar profile={author ?? { id: post.author_id, full_name: '?', avatar_path: null }} size={44} online={online} />
         </Link>
@@ -133,19 +128,7 @@ function PostCardImpl({ post }: { post: Post }) {
         )}
       </header>
 
-      {body && banner ? (
-        <div
-          className="relative mx-4 mt-3 grid min-h-44 place-items-center overflow-hidden rounded-2xl px-6 py-10 text-center"
-          style={gradientFor(post.id)}
-        >
-          <span aria-hidden="true" className="absolute inset-0 bg-black/15" />
-          <StarField count={14} seed={post.id.length + 7} />
-          <RichText
-            text={body}
-            className="relative font-display text-[1.45rem] font-semibold leading-snug text-white [text-shadow:0_2px_12px_rgb(0_0_0/0.3)] sm:text-[1.65rem]"
-          />
-        </div>
-      ) : body ? (
+      {body ? (
         <div className="px-4 pt-3 text-[15px] leading-relaxed text-ink">
           <RichText text={body} className={cn(long && !expanded && 'line-clamp-[9]')} />
           {long && (
@@ -161,8 +144,7 @@ function PostCardImpl({ post }: { post: Post }) {
           <MediaGrid bucket={BUCKETS.feed} items={post.media} variant="feed" onDoubleTap={likeFromPhoto} />
           {burst > 0 && (
             <span key={burst} aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center">
-              <span className="absolute size-28 animate-ping-soft rounded-full bg-like/30" />
-              <Heart className="relative size-24 animate-heart fill-white text-white drop-shadow-[0_10px_28px_rgba(255,92,154,0.9)]" />
+              <Heart className="size-20 animate-heart fill-white text-white drop-shadow-[0_2px_8px_rgb(0_0_0/0.35)]" />
             </span>
           )}
         </div>
@@ -196,8 +178,8 @@ function PostCardImpl({ post }: { post: Post }) {
           onClick={like}
           aria-pressed={liked}
           className={cn(
-            'flex h-10 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors hover:bg-surface-2',
-            liked ? 'bg-like/10 text-like hover:bg-like/15' : 'text-ink-2',
+            'flex h-9 flex-1 items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors hover:bg-surface-2',
+            liked ? 'text-like' : 'text-ink-2',
           )}
         >
           <Heart className={cn('size-[18px]', liked && 'fill-current', pop && 'animate-like-pop')} aria-hidden="true" />
@@ -207,7 +189,7 @@ function PostCardImpl({ post }: { post: Post }) {
           type="button"
           onClick={() => setShowComments((x) => !x)}
           aria-expanded={showComments}
-          className="flex h-10 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-semibold text-ink-2 transition-colors hover:bg-surface-2"
+          className="flex h-9 flex-1 items-center justify-center gap-2 rounded-lg text-sm font-medium text-ink-2 transition-colors hover:bg-surface-2"
         >
           <MessageSquare className="size-[18px]" aria-hidden="true" />
           Comment

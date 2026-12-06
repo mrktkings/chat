@@ -31,7 +31,7 @@ function NavBadge({ kind, unread, requests, fresh }: { kind?: 'chats' | 'fresh';
   if (kind === 'chats' && unread + requests > 0) {
     const n = unread + requests;
     return (
-      <span className="absolute -right-2 -top-1.5 flex h-[18px] min-w-[18px] animate-pop-in items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-on-accent ring-2 ring-surface">
+      <span className="absolute -right-2.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold text-on-accent ring-2 ring-surface">
         {n > 99 ? '99+' : n}
         <span className="sr-only">
           {' '}
@@ -44,8 +44,7 @@ function NavBadge({ kind, unread, requests, fresh }: { kind?: 'chats' | 'fresh';
   }
   if (kind === 'fresh' && fresh > 0) {
     return (
-      <span className="absolute -right-1 -top-0.5 size-2.5 rounded-full bg-accent ring-2 ring-surface">
-        <span className="absolute inset-0 animate-ping-soft rounded-full bg-accent" aria-hidden="true" />
+      <span className="absolute -right-1 -top-0.5 size-2 rounded-full bg-accent ring-2 ring-surface">
         <span className="sr-only">new posts</span>
       </span>
     );
@@ -53,52 +52,29 @@ function NavBadge({ kind, unread, requests, fresh }: { kind?: 'chats' | 'fresh';
   return null;
 }
 
-/** The icon "pill": a purple gradient with a glow when the tab is open. */
-function Pill({ active, className, children }: { active: boolean; className?: string; children: React.ReactNode }) {
-  return (
-    <span
-      className={cn(
-        'relative grid place-items-center transition-[background-color,box-shadow,transform] duration-200',
-        active ? 'bg-brand-gradient text-white shadow-glow' : 'group-hover:bg-surface-2',
-        className,
-      )}
-    >
-      {children}
-    </span>
-  );
-}
-
 export function SideNav() {
   const { unread, requests, fresh } = useBadges();
   const me = useAuth((s) => s.profile);
+  const railItem = (isActive: boolean) =>
+    cn(
+      'group flex w-14 flex-col items-center gap-1 rounded-xl py-2 text-[11px] font-medium transition-colors duration-150',
+      isActive ? 'bg-surface-2 text-ink' : 'text-ink-3 hover:bg-surface-2/60 hover:text-ink',
+    );
   return (
-    <nav
-      aria-label="Main"
-      className="relative hidden w-[88px] shrink-0 flex-col items-center overflow-hidden border-r border-line bg-surface py-4 md:flex"
-    >
-      {/* a soft purple glow behind the logo */}
-      <span aria-hidden="true" className="pointer-events-none absolute -top-16 left-1/2 size-40 -translate-x-1/2 rounded-full bg-brand/25 blur-3xl" />
-      <NavLink to="/home" className="relative mb-6 rounded-2xl transition-transform duration-200 hover:rotate-[-6deg] hover:scale-110" aria-label={`${APP_NAME} home`}>
-        <LogoMark size={44} />
+    <nav aria-label="Main" className="hidden w-[76px] shrink-0 flex-col items-center border-r border-line bg-surface py-3 md:flex">
+      <NavLink to="/home" className="mb-5 rounded-xl" aria-label={`${APP_NAME} home`}>
+        <LogoMark size={36} />
       </NavLink>
-      <ul className="relative flex flex-1 flex-col items-center gap-2">
+      <ul className="flex flex-1 flex-col items-center gap-1">
         {items.map(({ to, label, icon: Icon, badge }) => (
           <li key={to}>
-            <NavLink
-              to={to}
-              className={({ isActive }) =>
-                cn(
-                  'group flex w-[72px] flex-col items-center gap-1 rounded-2xl py-1.5 text-[11px] font-semibold transition-colors duration-150',
-                  isActive ? 'text-ink' : 'text-ink-2 hover:text-ink',
-                )
-              }
-            >
+            <NavLink to={to} className={({ isActive }) => railItem(isActive)}>
               {({ isActive }) => (
                 <>
-                  <Pill active={isActive} className="h-10 w-12 rounded-2xl">
-                    <Icon className="size-[22px]" aria-hidden="true" strokeWidth={isActive ? 2.3 : 2} />
+                  <span className="relative">
+                    <Icon className={cn('size-[22px]', isActive && 'text-brand-text')} aria-hidden="true" strokeWidth={isActive ? 2.2 : 1.8} />
                     <NavBadge kind={badge} unread={unread} requests={requests} fresh={fresh} />
-                  </Pill>
+                  </span>
                   {label}
                 </>
               )}
@@ -106,30 +82,16 @@ export function SideNav() {
           </li>
         ))}
       </ul>
-      <NavLink
-        to="/settings"
-        className={({ isActive }) =>
-          cn(
-            'group relative flex w-[72px] flex-col items-center gap-1 rounded-2xl py-1.5 text-[11px] font-semibold transition-colors',
-            isActive ? 'text-ink' : 'text-ink-2 hover:text-ink',
-          )
-        }
-      >
+      <NavLink to="/settings" className={({ isActive }) => railItem(isActive)}>
         {({ isActive }) => (
           <>
-            <Pill active={isActive} className="h-10 w-12 rounded-2xl">
-              <Settings className="size-5" aria-hidden="true" />
-            </Pill>
+            <Settings className={cn('size-[22px]', isActive && 'text-brand-text')} aria-hidden="true" strokeWidth={isActive ? 2.2 : 1.8} />
             Settings
           </>
         )}
       </NavLink>
-      <NavLink
-        to={me ? `/u/${me.id}` : '/settings'}
-        className="relative mt-3 rounded-full transition-transform duration-200 hover:scale-105"
-        aria-label="My profile"
-      >
-        <Avatar profile={me} size={40} ring online presence={me?.presence === 'dnd' ? 'dnd' : me?.presence === 'away' ? 'away' : 'online'} />
+      <NavLink to={me ? `/u/${me.id}` : '/settings'} className="mt-3 rounded-full" aria-label="My profile">
+        <Avatar profile={me} size={34} online presence={me?.presence === 'dnd' ? 'dnd' : me?.presence === 'away' ? 'away' : 'online'} />
       </NavLink>
     </nav>
   );
@@ -138,23 +100,20 @@ export function SideNav() {
 export function BottomNav() {
   const { unread, requests, fresh } = useBadges();
   const me = useAuth((s) => s.profile);
+  const tab = (isActive: boolean) =>
+    cn('flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium', isActive ? 'text-brand-text' : 'text-ink-3');
   return (
-    <nav aria-label="Main" className="shrink-0 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 md:hidden">
-      <ul className="glass grid h-16 grid-cols-5 rounded-[1.4rem] border border-line shadow-pop">
+    <nav aria-label="Main" className="shrink-0 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+      <ul className="grid grid-cols-5">
         {items.map(({ to, label, icon: Icon, badge }) => (
           <li key={to}>
-            <NavLink
-              to={to}
-              className={({ isActive }) =>
-                cn('group flex h-full flex-col items-center justify-center gap-0.5 text-[11px] font-semibold', isActive ? 'text-ink' : 'text-ink-2')
-              }
-            >
+            <NavLink to={to} className={({ isActive }) => tab(isActive)}>
               {({ isActive }) => (
                 <>
-                  <Pill active={isActive} className="h-8 w-12 rounded-full">
-                    <Icon className="size-[21px]" aria-hidden="true" strokeWidth={isActive ? 2.3 : 2} />
+                  <span className="relative">
+                    <Icon className="size-[22px]" aria-hidden="true" strokeWidth={isActive ? 2.2 : 1.8} />
                     <NavBadge kind={badge} unread={unread} requests={requests} fresh={fresh} />
-                  </Pill>
+                  </span>
                   {label}
                 </>
               )}
@@ -162,17 +121,12 @@ export function BottomNav() {
           </li>
         ))}
         <li>
-          <NavLink
-            to="/settings"
-            className={({ isActive }) =>
-              cn('group flex h-full flex-col items-center justify-center gap-0.5 text-[11px] font-semibold', isActive ? 'text-ink' : 'text-ink-2')
-            }
-          >
+          <NavLink to="/settings" className={({ isActive }) => tab(isActive)}>
             {({ isActive }) => (
               <>
-                <Pill active={isActive} className="h-8 w-12 rounded-full">
-                  <Avatar profile={me} size={24} />
-                </Pill>
+                <span className={cn('rounded-full', isActive && 'ring-2 ring-brand ring-offset-1 ring-offset-surface')}>
+                  <Avatar profile={me} size={22} />
+                </span>
                 You
               </>
             )}

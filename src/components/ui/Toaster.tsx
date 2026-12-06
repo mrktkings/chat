@@ -14,18 +14,14 @@ export function Toaster() {
         <div
           key={t.id}
           className={cn(
-            'glass pointer-events-auto flex w-full max-w-sm animate-pop-in items-center gap-3 rounded-2xl border py-2.5 pl-2.5 pr-3 text-sm text-ink shadow-pop',
+            'pointer-events-auto flex w-full max-w-sm animate-fade-in items-center gap-2.5 rounded-xl border bg-surface py-2.5 pl-3 pr-3 text-sm text-ink shadow-pop',
             t.kind === 'error' ? 'border-danger/40' : 'border-line',
           )}
         >
           <span
             className={cn(
-              'grid size-8 shrink-0 place-items-center rounded-xl',
-              t.kind === 'success'
-                ? 'bg-brand-gradient text-white'
-                : t.kind === 'error'
-                  ? 'bg-danger-soft text-danger'
-                  : 'bg-brand-soft text-brand-text',
+              'shrink-0',
+              t.kind === 'success' ? 'text-online' : t.kind === 'error' ? 'text-danger' : 'text-ink-3',
             )}
             aria-hidden="true"
           >

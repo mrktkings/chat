@@ -222,11 +222,9 @@ function OpenConversation({ conv }: { conv: Conversation }) {
         )}
 
         {dragging && (
-          <div className="pointer-events-none absolute inset-2 z-30 flex flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-brand-text bg-surface/90 text-center backdrop-blur-sm animate-fade-in">
-            <span className="grid size-16 animate-float place-items-center rounded-2xl bg-brand-gradient text-white shadow-glow">
-              <UploadCloud className="size-8" aria-hidden="true" />
-            </span>
-            <p className="font-display text-xl font-semibold text-ink">Drop files to share</p>
+          <div className="pointer-events-none absolute inset-2 z-30 flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-brand bg-surface/95 text-center animate-fade-in">
+            <UploadCloud className="size-8 text-brand-text" aria-hidden="true" />
+            <p className="text-lg font-semibold text-ink">Drop files to share</p>
             <p className="text-sm text-ink-2">Photos, videos and documents up to {Math.round(LIMITS.fileBytes / 1024 / 1024)} MB each</p>
           </div>
         )}
@@ -276,7 +274,7 @@ function ConversationHeader({ conv, onOpenInfo, infoOpen }: { conv: Conversation
   }
 
   return (
-    <header className="glass relative z-[4] shrink-0 border-b border-line pt-safe">
+    <header className="relative z-[4] shrink-0 border-b border-line bg-surface pt-safe">
       <div className="flex h-16 items-center gap-1 px-2 sm:px-3">
         <BackButton />
         <button
@@ -287,7 +285,7 @@ function ConversationHeader({ conv, onOpenInfo, infoOpen }: { conv: Conversation
         >
           <ConversationAvatar conversation={conv} size={42} />
           <span className="min-w-0">
-            <span className="block truncate font-display text-[17px] font-semibold leading-tight text-ink">{title}</span>
+            <span className="block truncate text-[16px] font-semibold leading-tight text-ink">{title}</span>
             <span
               className={cn('block truncate text-[13px] leading-tight', subtitleTone === 'brand' ? 'font-medium text-brand-text' : 'text-ink-3')}
               aria-live="polite"

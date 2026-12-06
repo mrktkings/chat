@@ -229,14 +229,14 @@ export function MessageList({ conv, onReply, onEdit }: { conv: Conversation; onR
                 </div>
               )}
               {hasMore === false && messages.length > 0 && (
-                <p className="mx-auto my-3 max-w-xs rounded-full bg-surface px-3 py-1.5 text-center text-xs text-ink-3 shadow-soft">
+                <p className="mx-auto my-4 max-w-xs text-center text-xs text-ink-3">
                   {conv.type === 'group' ? 'This is the start of the group' : 'This is the start of your conversation'}
                 </p>
               )}
               {messages.length === 0 && (
-                <div className="flex flex-1 animate-rise flex-col items-center justify-center px-6 py-12 text-center">
-                  <ChatsArt className="w-[180px]" />
-                  <p className="mt-4 font-display text-xl font-semibold text-ink">Say hello!</p>
+                <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
+                  <ChatsArt />
+                  <p className="mt-4 text-base font-semibold text-ink">No messages yet</p>
                   <p className="mt-1 max-w-xs text-sm text-ink-2">
                     {conv.type === 'direct' && conv.peer_state === 'pending'
                       ? 'Your first message goes to them as a request.'
@@ -247,15 +247,15 @@ export function MessageList({ conv, onReply, onEdit }: { conv: Conversation; onR
               {rows.map((r) =>
                 r.type === 'day' ? (
                   <div key={r.key} className="sticky top-2 z-[2] my-3 flex justify-center">
-                    <span className="glass rounded-full border border-line px-3 py-1 text-xs font-semibold text-ink-2 shadow-soft">{r.label}</span>
+                    <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-medium text-ink-3">{r.label}</span>
                   </div>
                 ) : r.type === 'unread' ? (
                   <div key={r.key} data-unread-divider className="my-3 flex items-center gap-3 px-5">
-                    <span className="h-px flex-1 bg-brand-text/40" />
-                    <span className="text-xs font-bold uppercase tracking-wide text-brand-text">
+                    <span className="h-px flex-1 bg-danger/40" />
+                    <span className="text-xs font-medium text-danger">
                       {r.count} unread message{r.count === 1 ? '' : 's'}
                     </span>
-                    <span className="h-px flex-1 bg-brand-text/40" />
+                    <span className="h-px flex-1 bg-danger/40" />
                   </div>
                 ) : (
                   <MessageBubble
@@ -318,17 +318,15 @@ function PinnedBar({ conv, messageId, onJump }: { conv: Conversation; messageId:
 
   return (
     <div className="absolute inset-x-0 top-0 z-[3] px-2 pt-2 sm:px-4">
-      <div className="glass mx-auto flex max-w-[880px] animate-pop-in items-center gap-1 rounded-2xl border border-line py-1 pl-1 pr-1 shadow-soft">
+      <div className="mx-auto flex max-w-[880px] items-center gap-1 rounded-xl border border-line bg-surface py-1 pl-1 pr-1">
         <button
           type="button"
           onClick={() => onJump(messageId)}
           className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-surface-2"
         >
-          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-gradient text-white">
-            <Pin className="size-4 rotate-45" aria-hidden="true" />
-          </span>
+          <Pin className="ml-1 size-4 shrink-0 rotate-45 text-ink-3" aria-hidden="true" />
           <span className="min-w-0">
-            <span className="block text-xs font-bold text-brand-text">Pinned{by ? ` by ${by}` : ''}</span>
+            <span className="block text-xs font-semibold text-ink-2">Pinned{by ? ` by ${by}` : ''}</span>
             <span className="block truncate text-[13px] text-ink-2">{msg ? previewOf(msg).text : 'Loading…'}</span>
           </span>
         </button>

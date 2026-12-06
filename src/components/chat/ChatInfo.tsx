@@ -113,7 +113,7 @@ export function ChatInfo({ conv, onClose }: { conv: Conversation; onClose: () =>
           <IconButton ref={closeBtn} label="Close details" onClick={onClose}>
             <X />
           </IconButton>
-          <h2 className="min-w-0 flex-1 truncate font-display text-lg font-semibold text-ink">{isGroup ? 'Group info' : 'Contact info'}</h2>
+          <h2 className="min-w-0 flex-1 truncate text-base font-semibold text-ink">{isGroup ? 'Group info' : 'Contact info'}</h2>
           {isGroup && isAdmin && (
             <Button variant="ghost" size="sm" onClick={() => setEditOpen(true)}>
               <Pencil className="size-4" aria-hidden="true" /> Edit
@@ -172,9 +172,8 @@ function DirectHero({ conv }: { conv: Conversation }) {
   const status = other && !other.active ? 'Account deactivated' : online ? PRESENCE_LABEL[presence] : formatLastSeen(other?.last_seen_at);
   return (
     <section className="relative flex flex-col items-center overflow-hidden px-6 pb-6 pt-6 text-center">
-      <span aria-hidden="true" className="pointer-events-none absolute -top-24 left-1/2 size-64 -translate-x-1/2 rounded-full bg-brand/20 blur-3xl" />
-      <UserAvatar userId={otherId} size={96} className="relative" />
-      <h3 className="relative mt-3 flex items-center gap-1.5 font-display text-2xl font-semibold text-ink">
+      <UserAvatar userId={otherId} size={88} />
+      <h3 className="mt-3 flex items-center gap-1.5 text-xl font-semibold text-ink">
         {other?.full_name ?? 'Unknown'}
         {other?.is_private && <Lock className="size-4 text-ink-3" aria-label="Private account" />}
       </h3>
@@ -200,7 +199,7 @@ function GroupHero({ conv, title }: { conv: Conversation; title: string }) {
   return (
     <section className="flex flex-col items-center px-6 pb-6 pt-6 text-center">
       <GroupAvatar conversation={conv} size={96} />
-      <h3 className="mt-3 break-words font-display text-2xl font-semibold text-ink">{title}</h3>
+      <h3 className="mt-3 break-words text-xl font-semibold text-ink">{title}</h3>
       <p className="text-sm text-ink-3">Group · {plural(conv.member_ids.length, 'member')}</p>
       {conv.description && <p className="mt-3 max-w-xs whitespace-pre-wrap break-words text-sm text-ink-2">{conv.description}</p>}
       {creator && (

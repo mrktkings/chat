@@ -1,10 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
-import { SUPABASE_ANON_KEY, SUPABASE_URL, IS_CONFIGURED } from './config';
+import { DB_SCHEMA, SUPABASE_ANON_KEY, SUPABASE_URL, IS_CONFIGURED } from './config';
 
 export const supabase = createClient(
   IS_CONFIGURED ? SUPABASE_URL : 'http://localhost:54321',
   IS_CONFIGURED ? SUPABASE_ANON_KEY : 'not-configured-not-configured',
   {
+    // every .from() and .rpc() goes to our own schema, never "public"
+    db: { schema: DB_SCHEMA },
     auth: {
       persistSession: true,
       autoRefreshToken: true,

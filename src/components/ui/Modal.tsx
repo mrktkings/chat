@@ -103,7 +103,7 @@ export function Modal({
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
-      <div className="absolute inset-0 animate-fade-in bg-scrim backdrop-blur-[3px]" onClick={() => dismissible && onClose()} aria-hidden="true" />
+      <div className="absolute inset-0 animate-fade-in bg-scrim" onClick={() => dismissible && onClose()} aria-hidden="true" />
       <div
         ref={panelRef}
         role="dialog"
@@ -121,7 +121,7 @@ export function Modal({
           <header className="flex shrink-0 items-start justify-between gap-3 px-5 pb-2 pt-4 sm:pt-5">
             <div className="min-w-0 pt-1.5">
               {title && (
-                <h2 id={titleId} className="font-display text-xl font-semibold leading-tight text-ink">
+                <h2 id={titleId} className="text-lg font-semibold leading-tight text-ink">
                   {title}
                 </h2>
               )}

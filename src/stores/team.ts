@@ -28,7 +28,7 @@ export async function loadTeam() {
   const page = 1000;
   for (let from = 0; ; from += page) {
     const { data, error } = await supabase
-      .from('fc_profiles')
+      .from('profiles')
       .select('*')
       .order('full_name', { ascending: true })
       .range(from, from + page - 1);

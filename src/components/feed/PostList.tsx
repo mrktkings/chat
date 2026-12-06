@@ -75,8 +75,8 @@ export function PostList({ listKey, empty, exclude }: { listKey: string; empty: 
 
   return (
     <div className="flex flex-col gap-4">
-      {posts.map((p, i) => (
-        <div key={p.id} className="animate-rise" style={{ animationDelay: `${Math.min(i, 4) * 60}ms` }}>
+      {posts.map((p) => (
+        <div key={p.id}>
           <PostCard post={p} />
         </div>
       ))}

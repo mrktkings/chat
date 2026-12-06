@@ -22,13 +22,16 @@ Stack: React + Vite + Tailwind, Supabase (Auth, Postgres, Storage, Realtime, one
 
 ## Safe for a shared Supabase project
 
-Everything this app creates is prefixed, so nothing collides with your other apps:
+Nothing is added to the `public` schema. Everything this app creates is in its own schema or prefixed, so nothing collides with your other apps:
 
 | What | Name |
 |---|---|
-| Tables, functions, policies | `fc_…` |
+| Tables and functions | the `freechat` schema (`freechat.profiles`, `freechat.messages`, …) |
 | Storage buckets | `fc-avatars` (public), `fc-chat` (private), `fc-feed` (private) |
+| Storage policies (on `storage.objects`) | `fc_…` |
 | Edge Function | `fc-signup` |
+
+The schema name is set in [src/lib/config.ts](src/lib/config.ts) (`DB_SCHEMA`), [supabase/functions/fc-signup/index.ts](supabase/functions/fc-signup/index.ts) and [supabase/schema.sql](supabase/schema.sql). To use a different name, change all three.
 
 There is **no trigger on `auth.users`**, and no Auth settings need changing. Accounts are created as `username@freechat.local` by the `fc-signup` function, already confirmed, so your other apps' email-confirmation setup doesn't matter.
 
@@ -45,6 +48,8 @@ Every table has Row Level Security:
 Supabase Dashboard → **SQL Editor** → New query → paste all of [supabase/schema.sql](supabase/schema.sql) → **Run**.
 
 It is safe to run again after an update.
+
+Then let the app reach the new schema: **Project Settings → Data API → Exposed schemas** → add `freechat` → **Save**. Keep the schemas already listed there. Without this step the app shows "Invalid schema: freechat".
 
 Also check **Storage → Settings**: the global upload size limit must be **at least 100 MB**, because any photo, video or file can be up to 100 MB. Supabase's default is 50 MB.
 
@@ -94,10 +99,11 @@ Open http://localhost:5173.
 
 ### Updating from an earlier version
 
-1. Re-run [supabase/schema.sql](supabase/schema.sql) in the SQL Editor. It adds the new columns, tables and functions and keeps all existing data.
-2. Redeploy the sign-up function (the command in step 2), because it now saves the account type.
-3. Raise the Storage upload limit to at least 100 MB, as described in step 1.
-4. Rebuild and redeploy the app.
+1. Re-run [supabase/schema.sql](supabase/schema.sql) in the SQL Editor. It adds the new columns, tables and functions and keeps all existing data. If an earlier version put the tables in `public` as `fc_…`, it moves them, with their data, into the `freechat` schema and removes the old `public.fc_…` functions.
+2. Add `freechat` to **Exposed schemas**, as described in step 1.
+3. Redeploy the sign-up function (the command in step 2), because it now writes to the `freechat` schema.
+4. Raise the Storage upload limit to at least 100 MB, as described in step 1.
+5. Rebuild and redeploy the app.
 
 Existing accounts stay public. People can switch to private in Settings → Privacy.
 
@@ -174,11 +180,12 @@ The limits are in [src/lib/config.ts](src/lib/config.ts). The bucket limits in `
 | "Sign-up isn't set up yet" / sign-up fails | `fc-signup` isn't deployed, or was deployed without `--no-verify-jwt`. Redeploy with the command above. |
 | "Invite code required" | `FC_INVITE_CODE` is set: ask the admin for the code, or remove the secret. |
 | Blank page after deploy | The `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` build variables are missing. Add them and redeploy. |
-| Messages only appear after a refresh | Realtime is off for the project, or the `fc_` tables aren't in the `supabase_realtime` publication. Re-run `schema.sql`; it adds them. The app falls back to refreshing every 20 s until live updates work. |
+| "Invalid schema: freechat" or "The schema must be one of the following" | `freechat` isn't in Project Settings → Data API → Exposed schemas. Add it and save. |
+| Messages only appear after a refresh | Realtime is off for the project, or the `freechat` tables aren't in the `supabase_realtime` publication. Re-run `schema.sql`; it adds them. The app falls back to refreshing every 20 s until live updates work. |
 | Upload fails for large files | Raise the global limit in Storage → Settings to at least 100 MB, then re-run `schema.sql` so the buckets allow 100 MB too. |
 | "You can't message … right now" | One of you blocked the other, or they declined your message request. |
 | New accounts are public even when *Private* was chosen | `fc-signup` is from an older version. Redeploy it (step 2). |
-| Errors such as "column … does not exist" or "function fc_… does not exist" | The database is from an older version. Re-run `schema.sql`. |
+| Errors such as "column … does not exist" or "Could not find the function freechat.…" | The database is from an older version. Re-run `schema.sql`. |
 | Forgot a password | Usernames have no email, so there is no reset email. Set a new one in the SQL Editor (see below), then the person can change it in Settings → Change password. |
 
 Set a new password for someone (replace both values):
@@ -194,7 +201,7 @@ update auth.users
 ## Project layout
 
 ```
-supabase/schema.sql              database, storage buckets, policies (run once, re-runnable)
+supabase/schema.sql              "freechat" schema, storage buckets, policies (run once, re-runnable)
 supabase/functions/fc-signup     sign-up endpoint (Edge Function)
 src/pages                        Auth, Chats, Feed, People, Profile, Settings
 src/components                   chat, feed and shared UI pieces

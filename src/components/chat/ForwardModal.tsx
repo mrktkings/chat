@@ -174,7 +174,7 @@ function Row({
         <span
           className={cn(
             'grid size-6 shrink-0 place-items-center rounded-full border-2 transition-colors',
-            selected ? 'animate-pop-in border-transparent bg-brand-gradient text-on-brand' : 'border-line',
+            selected ? 'border-transparent bg-brand text-on-brand' : 'border-line',
           )}
           aria-hidden="true"
         >

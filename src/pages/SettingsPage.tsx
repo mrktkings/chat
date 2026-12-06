@@ -33,7 +33,7 @@ import { toast, toastError } from '../stores/toast';
 import type { Presence, Profile } from '../types';
 import { confirmSetActive, confirmSetAdmin } from '../components/adminActions';
 import { Avatar } from '../components/Avatar';
-import { ChatWallpaper, StarField } from '../components/art';
+import { ChatWallpaper } from '../components/art';
 import { unblockPerson } from '../components/blockActions';
 import { EditProfileModal } from '../components/EditProfileModal';
 import { SearchInput } from '../components/PeoplePicker';
@@ -80,22 +80,17 @@ export default function SettingsPage() {
     <div className="flex h-full min-h-0 flex-col">
       <header className="shrink-0 border-b border-line bg-surface pt-safe md:border-transparent md:bg-transparent">
         <div className="mx-auto flex h-16 max-w-[640px] items-center px-4">
-          <h1 className="font-display text-[1.75rem] font-bold tracking-tight text-ink">Settings</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-ink">Settings</h1>
         </div>
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto scroll-thin">
         <div className="mx-auto flex max-w-[640px] flex-col gap-4 px-3 pb-10 pt-3 sm:px-4 md:pt-1">
-          <section className="animate-rise overflow-hidden rounded-3xl border border-line bg-surface shadow-soft" aria-label="Your profile">
-            <div className="relative h-24 bg-hero">
-              <StarField count={22} seed={13} />
-            </div>
-            <div className="-mt-10 flex items-end gap-4 px-4">
-              <div className="rounded-full bg-surface p-1">
-                <Avatar profile={me} size={80} ring online presence={me.presence === 'dnd' ? 'dnd' : me.presence === 'away' ? 'away' : 'online'} />
-              </div>
-              <div className="min-w-0 flex-1 pb-1">
-                <p className="flex items-center gap-1.5 truncate font-display text-xl font-semibold text-ink">
+          <section className="overflow-hidden rounded-3xl border border-line bg-surface" aria-label="Your profile">
+            <div className="flex items-center gap-4 px-4 pt-4">
+              <Avatar profile={me} size={64} ring online presence={me.presence === 'dnd' ? 'dnd' : me.presence === 'away' ? 'away' : 'online'} />
+              <div className="min-w-0 flex-1">
+                <p className="flex items-center gap-1.5 truncate text-lg font-semibold text-ink">
                   {me.full_name}
                   {me.is_private && <Lock className="size-4 shrink-0 text-ink-3" aria-label="Private account" />}
                 </p>
@@ -104,7 +99,7 @@ export default function SettingsPage() {
                   {me.role ? ` · ${me.role}` : ''}
                 </p>
               </div>
-              {me.is_admin && <Badge className="mb-2">App admin</Badge>}
+              {me.is_admin && <Badge tone="muted">Admin</Badge>}
             </div>
             <div className="mt-4 grid grid-cols-2 gap-2 px-4 pb-4">
               <Button variant="secondary" onClick={() => setEditOpen(true)}>
@@ -112,7 +107,7 @@ export default function SettingsPage() {
               </Button>
               <Link
                 to={`/u/${me.id}`}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-[15px] font-semibold text-ink transition-colors hover:bg-surface-2"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-[15px] font-semibold text-ink transition-colors hover:bg-surface-2"
               >
                 View profile
               </Link>
@@ -210,9 +205,8 @@ function AccentPicker() {
   const accent = useLook((s) => s.accent);
   return (
     <div className="border-t border-line py-3">
-      <p className="text-[15px] font-medium text-ink">Colour vibe</p>
-      <p className="mb-3 text-[13px] text-ink-3">Repaints buttons, bubbles and highlights. Saved on this device.</p>
-      <div role="radiogroup" aria-label="Colour vibe" className="grid grid-cols-5 gap-2">
+      <p className="mb-2.5 text-[15px] font-medium text-ink">Accent colour</p>
+      <div role="radiogroup" aria-label="Accent colour" className="flex flex-wrap gap-2">
         {ACCENTS.map((a) => {
           const on = a.value === accent;
           return (
@@ -222,18 +216,15 @@ function AccentPicker() {
               role="radio"
               aria-checked={on}
               onClick={() => setAccent(a.value)}
-              className="group flex flex-col items-center gap-1.5 rounded-2xl py-1.5 transition-colors hover:bg-surface-2"
+              className={cn(
+                'flex h-9 items-center gap-2 rounded-full border pl-1.5 pr-3 text-sm font-medium transition-colors',
+                on ? 'border-ink/30 bg-surface-2 text-ink' : 'border-line text-ink-2 hover:bg-surface-2',
+              )}
             >
-              <span
-                className={cn(
-                  'grid size-11 place-items-center rounded-full text-white shadow-soft ring-offset-2 ring-offset-surface transition-transform duration-200 group-hover:scale-110',
-                  on && 'ring-2 ring-ink',
-                )}
-                style={{ backgroundImage: a.swatch }}
-              >
-                {on && <Check className="size-5 animate-pop-in" strokeWidth={3} aria-hidden="true" />}
+              <span className="grid size-6 place-items-center rounded-full text-white" style={{ backgroundColor: a.color }}>
+                {on && <Check className="size-3.5" strokeWidth={3} aria-hidden="true" />}
               </span>
-              <span className={cn('text-xs font-semibold', on ? 'text-ink' : 'text-ink-3')}>{a.label}</span>
+              {a.label}
             </button>
           );
         })}
@@ -247,7 +238,7 @@ function WallpaperPicker() {
   return (
     <div className="border-t border-line py-3">
       <p className="mb-3 text-[15px] font-medium text-ink">Chat wallpaper</p>
-      <div role="radiogroup" aria-label="Chat wallpaper" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div role="radiogroup" aria-label="Chat wallpaper" className="grid grid-cols-3 gap-2">
         {WALLPAPERS.map((w) => {
           const on = w.value === wallpaper;
           return (
@@ -258,15 +249,15 @@ function WallpaperPicker() {
               aria-checked={on}
               onClick={() => setWallpaper(w.value)}
               className={cn(
-                'group overflow-hidden rounded-2xl border text-left transition-[border-color,box-shadow] duration-200',
-                on ? 'border-brand-text shadow-glow' : 'border-line hover:border-brand-text/50',
+                'group overflow-hidden rounded-xl border text-left transition-colors duration-150',
+                on ? 'border-brand ring-1 ring-brand' : 'border-line hover:border-ink-3',
               )}
             >
               <span className="relative block h-20 overflow-hidden bg-chat">
                 <ChatWallpaper kind={w.value} />
-                <span className="absolute left-2 top-3 h-4 w-14 rounded-full rounded-bl-sm bg-bubble-in shadow-soft" />
-                <span className="absolute right-2 top-9 h-4 w-12 rounded-full rounded-br-sm bg-brand-gradient" />
-                <span className="absolute left-2 top-[3.75rem] h-3.5 w-9 rounded-full rounded-bl-sm bg-bubble-in shadow-soft" />
+                <span className="absolute left-2 top-3 h-4 w-14 rounded-lg rounded-bl-sm bg-bubble-in" />
+                <span className="absolute right-2 top-9 h-4 w-12 rounded-lg rounded-br-sm bg-brand" />
+                <span className="absolute left-2 top-[3.75rem] h-3.5 w-9 rounded-lg rounded-bl-sm bg-bubble-in" />
               </span>
               <span className="flex items-center justify-between px-2.5 py-1.5 text-xs font-semibold text-ink">
                 {w.label}
@@ -362,8 +353,8 @@ function StatusSection({ me }: { me: Profile }) {
                 aria-checked={selected}
                 onClick={() => !selected && void save({ presence: a.value })}
                 className={cn(
-                  'flex items-start gap-2.5 rounded-2xl border p-3 text-left transition-[border-color,background-color,box-shadow] duration-200',
-                  selected ? 'border-brand-text bg-brand-soft shadow-glow' : 'border-line hover:border-ink-3',
+                  'flex items-start gap-2.5 rounded-xl border p-3 text-left transition-colors duration-150',
+                  selected ? 'border-brand bg-brand-soft/50' : 'border-line hover:border-ink-3',
                 )}
               >
                 <span className={cn('mt-1 size-3 shrink-0 rounded-full ring-2 ring-surface', a.dot)} aria-hidden="true" />
@@ -415,7 +406,7 @@ function StatusSection({ me }: { me: Profile }) {
               onClick={() => void saveText(p)}
               className={cn(
                 'relative h-8 rounded-full px-3 text-[13px] font-medium transition-colors pointer-coarse:after:absolute pointer-coarse:after:-inset-y-1.5 pointer-coarse:after:inset-x-0',
-                saved === p ? 'bg-brand-gradient text-white' : 'bg-surface-2 text-ink-2 hover:text-ink',
+                saved === p ? 'bg-ink text-surface' : 'bg-surface-2 text-ink-2 hover:text-ink',
               )}
             >
               {p}

@@ -1,46 +1,30 @@
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
-import { Link } from 'react-router';
-import {
-  ArrowRight,
-  Heart,
-  ImagePlus,
-  MessageCircle,
-  MessageCirclePlus,
-  Newspaper,
-  PartyPopper,
-  Pin,
-  Sparkles,
-  UserSearch,
-  Users,
-  type LucideIcon,
-} from 'lucide-react';
-import { APP_NAME } from '../lib/config';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { ChevronRight, ImagePlus, MessageCircle, MessageCirclePlus, PenSquare, Pin, UserSearch, Users } from 'lucide-react';
 import { formatRelative, parseTs } from '../lib/time';
 import { cn, firstName, plural } from '../lib/utils';
 import { useAuth } from '../stores/auth';
-import { requestCount, totalUnread, useChat } from '../stores/chat';
+import { openDirectWith, requestCount, totalUnread, useChat } from '../stores/chat';
 import { loadPinned, loadPosts, useFeed } from '../stores/feed';
-import { useProfile, useTeam } from '../stores/team';
-import type { Post } from '../types';
+import { PRESENCE_LABEL, presenceOf, useProfile } from '../stores/team';
+import { toastError } from '../stores/toast';
+import type { Conversation, Post, Profile } from '../types';
 import { Avatar } from '../components/Avatar';
-import { ChatsArt, FeedArt, StarField } from '../components/art';
 import { ConversationRow, useConversationTitle } from '../components/chat/ChatList';
 import { NewChatModal } from '../components/chat/NewChatModal';
 import { PostComposer } from '../components/feed/PostComposer';
 import { useTeamHighlights } from '../components/feed/TeamHighlights';
-import { OnlineNowRow, useOnlineTeammates } from '../components/OnlineNow';
+import { useOnlineTeammates } from '../components/OnlineNow';
 import { Button, Skeleton } from '../components/ui';
-import type { Conversation } from '../types';
 
 const dateFmt = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 
 function greeting(): string {
   const h = new Date().getHours();
-  if (h < 5) return 'Up late';
+  if (h < 5) return 'Good evening';
   if (h < 12) return 'Good morning';
   if (h < 17) return 'Good afternoon';
-  if (h < 22) return 'Good evening';
-  return 'Up late';
+  return 'Good evening';
 }
 
 export default function HomePage() {
@@ -51,13 +35,12 @@ export default function HomePage() {
   const [newChat, setNewChat] = useState<null | 'chat' | 'group'>(null);
   const [composer, setComposer] = useState(false);
 
-  // the feed preview needs the first page of posts (the Feed tab reuses it)
+  // the posts preview needs the first page of the feed (the Feed tab reuses it)
   useEffect(() => {
     if (!useFeed.getState().lists.all?.loaded) void loadPosts('all');
     void loadPinned();
   }, []);
 
-  const text = greeting();
   const postsToday = useFeed((s) => {
     const since = Date.now() - 86_400_000;
     return (s.lists.all?.ids ?? []).filter((id) => s.byId[id] && parseTs(s.byId[id].created_at) > since).length;
@@ -65,86 +48,48 @@ export default function HomePage() {
 
   const summary =
     unread + requests === 0
-      ? "You're all caught up — nice! ✨"
-      : [unread > 0 && `${plural(unread, 'unread message')}`, requests > 0 && plural(requests, 'message request')].filter(Boolean).join(' and ') +
-        ' waiting for you.';
+      ? "You're all caught up."
+      : [unread > 0 && plural(unread, 'unread message'), requests > 0 && plural(requests, 'message request')].filter(Boolean).join(' and ') +
+        ' waiting.';
 
   return (
     <div className="h-full overflow-y-auto scroll-thin">
-      <div className="mx-auto flex max-w-6xl flex-col gap-5 px-3 pb-10 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-5 md:pt-5">
-        {/* ---------------- hero ---------------- */}
-        <section className="relative animate-rise overflow-hidden rounded-[28px] bg-hero p-5 text-white shadow-pop sm:p-7" aria-label="Welcome">
-          <StarField count={34} seed={5} />
-          <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 size-72 animate-blob rounded-full bg-[color-mix(in_oklab,var(--fc-accent)_45%,transparent)] blur-3xl" />
-          <span aria-hidden="true" className="pointer-events-none absolute -bottom-28 left-1/3 size-72 animate-blob rounded-full bg-[color-mix(in_oklab,var(--fc-grad-a)_50%,transparent)] blur-3xl [animation-delay:-7s]" />
-          <ChatsArt className="pointer-events-none absolute -right-4 top-4 hidden w-[230px] opacity-90 md:block lg:right-6" />
-
-          <div className="relative max-w-xl">
-            <p className="text-sm font-semibold text-white/75">{dateFmt.format(new Date())}</p>
-            <h1 className="mt-1 font-display text-[2.1rem] font-bold leading-[1.05] tracking-tight sm:text-[2.75rem]">
-              {text},{' '}
-              <span className="whitespace-nowrap">
-                <span className="text-gradient animate-gradient [--fc-brand-text:#fff]">{firstName(me?.full_name) || 'there'}</span>{' '}
-                <span className="inline-block origin-[70%_70%] animate-wave" aria-hidden="true">
-                  👋
-                </span>
-              </span>
+      <div className="mx-auto flex max-w-5xl flex-col gap-7 px-4 pb-10 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-6 md:pt-8">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-sm text-ink-3">{dateFmt.format(new Date())}</p>
+            <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-ink sm:text-[1.75rem]">
+              {greeting()}, {firstName(me?.full_name) || 'there'}
             </h1>
-            <p className="mt-2 text-[15px] text-white/85 sm:text-base">{summary}</p>
-            <div className="mt-5 flex flex-wrap gap-2">
-              <Link
-                to="/chats"
-                className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-4 text-[15px] font-bold sm:px-5 text-[#140b2e] shadow-[0_10px_30px_-10px_rgb(0_0_0/0.5)] transition-transform hover:scale-[1.03] active:scale-[0.98]"
-              >
-                <MessageCircle className="size-[18px]" aria-hidden="true" /> {unread > 0 ? 'Catch up' : 'Open chats'}
-              </Link>
-              <button
-                type="button"
-                onClick={() => setComposer(true)}
-                className="inline-flex h-11 items-center gap-2 rounded-full bg-white/15 px-4 text-[15px] font-bold sm:px-5 text-white ring-1 ring-white/25 backdrop-blur transition-colors hover:bg-white/25"
-              >
-                <ImagePlus className="size-[18px]" aria-hidden="true" /> Share something
-              </button>
-            </div>
+            <p className="mt-1 text-[15px] text-ink-2">{summary}</p>
           </div>
+          <div className="flex gap-2">
+            <Button variant="secondary" onClick={() => setComposer(true)}>
+              <PenSquare className="size-4" aria-hidden="true" /> New post
+            </Button>
+            <Button onClick={() => setNewChat('chat')}>
+              <MessageCirclePlus className="size-4" aria-hidden="true" /> New chat
+            </Button>
+          </div>
+        </header>
 
-          <dl className="relative mt-6 grid grid-cols-3 gap-2 sm:max-w-lg">
-            <Stat label="Unread" value={unread} to="/chats" />
-            <Stat label="Online" value={online.length} to="/people" />
-            <Stat label="Posts today" value={postsToday} to="/feed" />
-          </dl>
-        </section>
+        <dl className="grid grid-cols-3 divide-x divide-line overflow-hidden rounded-2xl border border-line bg-surface">
+          <Stat label="Unread" value={unread} to="/chats" />
+          <Stat label="Online now" value={online.length} to="/people" />
+          <Stat label="Posts today" value={postsToday} to="/feed" />
+        </dl>
 
-        {/* ---------------- online now ---------------- */}
-        <Card
-          title="Online now"
-          icon={<span className="relative flex size-2.5"><span className="absolute inset-0 animate-ping-soft rounded-full bg-online" /><span className="relative size-2.5 rounded-full bg-online" /></span>}
-          action={<SeeAll to="/people">Everyone</SeeAll>}
-          delay={60}
-        >
-          <OnlineNowRow size={58} withMe empty="Nobody else is online right now — leave them a message!" />
-        </Card>
-
-        {/* ---------------- quick actions ---------------- */}
-        <section aria-label="Quick actions" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <QuickAction icon={MessageCirclePlus} label="New chat" sub="Message a teammate" tone="grape" onClick={() => setNewChat('chat')} delay={90} />
-          <QuickAction icon={Users} label="New group" sub="Start a room" tone="candy" onClick={() => setNewChat('group')} delay={120} />
-          <QuickAction icon={ImagePlus} label="Share a post" sub="Photo, video or news" tone="sea" onClick={() => setComposer(true)} delay={150} />
-          <QuickAction icon={UserSearch} label="Find people" sub="Browse your team" tone="lime" to="/people" delay={180} />
-        </section>
-
-        {/* ---------------- chats + feed ---------------- */}
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-          <RecentChats onNewChat={() => setNewChat('chat')} />
-          <div className="flex min-w-0 flex-col gap-5">
-            <FromTheFeed onPost={() => setComposer(true)} />
+        <div className="grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="flex min-w-0 flex-col gap-7">
+            <RecentChats onNewChat={() => setNewChat('chat')} />
+            <LatestPosts onPost={() => setComposer(true)} />
+          </div>
+          <div className="flex min-w-0 flex-col gap-7">
+            <OnlineList people={online} />
             <Celebrations />
+            <Shortcuts onNewGroup={() => setNewChat('group')} onPost={() => setComposer(true)} />
           </div>
         </div>
-
-        <p className="pt-2 text-center text-xs text-ink-3">
-          {APP_NAME} · private to your team <Heart className="mb-0.5 inline size-3 fill-like text-like" aria-hidden="true" />
-        </p>
       </div>
 
       <NewChatModal open={newChat !== null} group={newChat === 'group'} onClose={() => setNewChat(null)} />
@@ -159,39 +104,18 @@ export default function HomePage() {
 
 function Stat({ label, value, to }: { label: string; value: number; to: string }) {
   return (
-    <Link to={to} className="group rounded-2xl bg-white/10 px-3 py-2.5 ring-1 ring-white/15 backdrop-blur transition-colors hover:bg-white/20">
-      <dt className="truncate text-xs font-semibold text-white/75">{label}</dt>
-      <dd className="font-display text-[1.65rem] font-bold leading-tight tabular-nums">{value > 99 ? '99+' : value}</dd>
+    <Link to={to} className="px-4 py-3 transition-colors hover:bg-surface-2 sm:px-5">
+      <dt className="truncate text-[13px] text-ink-3">{label}</dt>
+      <dd className="mt-0.5 text-xl font-semibold tabular-nums text-ink">{value > 99 ? '99+' : value}</dd>
     </Link>
   );
 }
 
-function Card({
-  title,
-  icon,
-  action,
-  children,
-  delay = 0,
-  className,
-}: {
-  title: string;
-  icon?: ReactNode;
-  action?: ReactNode;
-  children: ReactNode;
-  delay?: number;
-  className?: string;
-}) {
+function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section
-      aria-label={title}
-      className={cn('animate-rise rounded-3xl border border-line bg-surface p-4 shadow-soft sm:p-5', className)}
-      style={{ animationDelay: `${delay}ms` }}
-    >
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-ink">
-          {icon}
-          {title}
-        </h2>
+    <section aria-label={title}>
+      <div className="mb-2.5 flex items-center justify-between gap-3">
+        <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
         {action}
       </div>
       {children}
@@ -199,69 +123,15 @@ function Card({
   );
 }
 
-function SeeAll({ to, children }: { to: string; children: ReactNode }) {
+function SeeAll({ to, children = 'See all' }: { to: string; children?: ReactNode }) {
   return (
-    <Link to={to} className="group inline-flex items-center gap-1 rounded-full px-2 py-1 text-sm font-semibold text-brand-text hover:bg-brand-soft">
+    <Link to={to} className="text-sm font-medium text-ink-3 hover:text-ink">
       {children}
-      <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
     </Link>
   );
 }
 
-const TONES: Record<'grape' | 'candy' | 'sea' | 'lime', { tile: string; glow: string }> = {
-  grape: { tile: 'linear-gradient(135deg, #8b5cf6, #6d28d9)', glow: 'rgb(139 92 246 / 0.35)' },
-  candy: { tile: 'linear-gradient(135deg, #fb7185, #f97316)', glow: 'rgb(251 113 133 / 0.35)' },
-  sea: { tile: 'linear-gradient(135deg, #22d3ee, #3b82f6)', glow: 'rgb(34 211 238 / 0.32)' },
-  lime: { tile: 'linear-gradient(135deg, #34d399, #65a30d)', glow: 'rgb(52 211 153 / 0.32)' },
-};
-
-function QuickAction({
-  icon: Icon,
-  label,
-  sub,
-  tone,
-  onClick,
-  to,
-  delay,
-}: {
-  icon: LucideIcon;
-  label: string;
-  sub: string;
-  tone: keyof typeof TONES;
-  onClick?: () => void;
-  to?: string;
-  delay: number;
-}) {
-  const t = TONES[tone];
-  const body = (
-    <>
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-8 -top-8 size-28 rounded-full opacity-0 blur-2xl transition-opacity duration-300 group-hover:opacity-100"
-        style={{ background: t.glow }}
-      />
-      <span
-        className="relative grid size-12 place-items-center rounded-2xl text-white shadow-[0_10px_24px_-10px_var(--g)] transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110"
-        style={{ backgroundImage: t.tile, '--g': t.glow } as CSSProperties}
-      >
-        <Icon className="size-6" aria-hidden="true" />
-      </span>
-      <span className="relative mt-3 block font-display text-[17px] font-semibold text-ink">{label}</span>
-      <span className="relative block text-[13px] text-ink-3">{sub}</span>
-    </>
-  );
-  const cls =
-    'group relative block animate-rise overflow-hidden rounded-3xl border border-line bg-surface p-4 text-left shadow-soft transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-1 hover:border-brand-text/30 hover:shadow-pop active:translate-y-0 sm:p-5';
-  return to ? (
-    <Link to={to} className={cls} style={{ animationDelay: `${delay}ms` }}>
-      {body}
-    </Link>
-  ) : (
-    <button type="button" onClick={onClick} className={cls} style={{ animationDelay: `${delay}ms` }}>
-      {body}
-    </button>
-  );
-}
+const box = 'rounded-2xl border border-line bg-surface';
 
 function RecentChats({ onNewChat }: { onNewChat: () => void }) {
   const conversations = useChat((s) => s.conversations);
@@ -280,38 +150,39 @@ function RecentChats({ onNewChat }: { onNewChat: () => void }) {
   );
 
   return (
-    <Card title="Jump back in" icon={<MessageCircle className="size-5 text-brand-text" aria-hidden="true" />} action={<SeeAll to="/chats">All chats</SeeAll>} delay={200} className="lg:self-start">
-      {!loaded ? (
-        <div className="space-y-3">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="flex items-center gap-3 px-1">
-              <Skeleton className="size-12 rounded-full" />
-              <div className="flex-1 space-y-2">
-                <Skeleton className="h-3.5 w-1/2" />
-                <Skeleton className="h-3 w-3/4" />
+    <Section title="Recent chats" action={<SeeAll to="/chats" />}>
+      <div className={cn(box, 'p-1.5')}>
+        {!loaded ? (
+          <div className="space-y-1 p-1.5">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="flex items-center gap-3 p-1.5">
+                <Skeleton className="size-11 rounded-full" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-3.5 w-1/3" />
+                  <Skeleton className="h-3 w-2/3" />
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
-      ) : list.length === 0 ? (
-        <div className="flex flex-col items-center py-4 text-center">
-          <ChatsArt className="w-[160px]" />
-          <p className="mt-3 font-display text-lg font-semibold text-ink">No chats yet</p>
-          <p className="mt-1 max-w-xs text-sm text-ink-2">Say hi to a teammate or start a group for your project.</p>
-          <Button className="mt-4" onClick={onNewChat}>
-            <MessageCirclePlus className="size-4" aria-hidden="true" /> Start a chat
-          </Button>
-        </div>
-      ) : (
-        <ul className="-mx-2 flex flex-col gap-0.5">
-          {list.map((c) => (
-            <li key={c.id}>
-              <RecentRow c={c} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
+            ))}
+          </div>
+        ) : list.length === 0 ? (
+          <div className="px-4 py-8 text-center">
+            <p className="text-[15px] font-medium text-ink">No conversations yet</p>
+            <p className="mt-1 text-sm text-ink-3">Message a teammate or start a group for your project.</p>
+            <Button variant="secondary" size="sm" className="mt-4" onClick={onNewChat}>
+              <MessageCirclePlus className="size-4" aria-hidden="true" /> Start a chat
+            </Button>
+          </div>
+        ) : (
+          <ul className="flex flex-col">
+            {list.map((c) => (
+              <li key={c.id}>
+                <RecentRow c={c} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Section>
   );
 }
 
@@ -320,7 +191,7 @@ function RecentRow({ c }: { c: Conversation }) {
   return <ConversationRow c={c} title={title} active={false} />;
 }
 
-function FromTheFeed({ onPost }: { onPost: () => void }) {
+function LatestPosts({ onPost }: { onPost: () => void }) {
   const loaded = useFeed((s) => Boolean(s.lists.all?.loaded));
   const ids = useFeed((s) => s.lists.all?.ids);
   const pinnedIds = useFeed((s) => s.pinned);
@@ -332,37 +203,36 @@ function FromTheFeed({ onPost }: { onPost: () => void }) {
     .map((id) => byId[id])
     .filter((p): p is Post => Boolean(p))
     .slice(0, pinned ? 2 : 3);
+  const posts = pinned ? [pinned, ...latest] : latest;
 
   return (
-    <Card title="From the feed" icon={<Newspaper className="size-5 text-brand-text" aria-hidden="true" />} action={<SeeAll to="/feed">Open feed</SeeAll>} delay={240}>
-      {!loaded && !pinned ? (
-        <div className="space-y-3">
-          <Skeleton className="h-20 w-full rounded-2xl" />
-          <Skeleton className="h-20 w-full rounded-2xl" />
-        </div>
-      ) : !pinned && latest.length === 0 ? (
-        <div className="flex flex-col items-center py-3 text-center">
-          <FeedArt className="w-[150px]" />
-          <p className="mt-2 text-sm text-ink-2">No posts yet — be the first to share a win.</p>
-          <Button size="sm" className="mt-3" onClick={onPost}>
-            <ImagePlus className="size-4" aria-hidden="true" /> Create a post
-          </Button>
-        </div>
-      ) : (
-        <ul className="flex flex-col gap-2.5">
-          {pinned && (
-            <li>
-              <PostTeaser post={pinned} pinned />
-            </li>
-          )}
-          {latest.map((p) => (
-            <li key={p.id}>
-              <PostTeaser post={p} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
+    <Section title="Latest posts" action={<SeeAll to="/feed">Open feed</SeeAll>}>
+      <div className={box}>
+        {!loaded && posts.length === 0 ? (
+          <div className="space-y-3 p-4">
+            <Skeleton className="h-4 w-1/3" />
+            <Skeleton className="h-3 w-full" />
+            <Skeleton className="h-3 w-4/5" />
+          </div>
+        ) : posts.length === 0 ? (
+          <div className="px-4 py-8 text-center">
+            <p className="text-[15px] font-medium text-ink">Nothing posted yet</p>
+            <p className="mt-1 text-sm text-ink-3">Share an update, a photo or a win with the team.</p>
+            <Button variant="secondary" size="sm" className="mt-4" onClick={onPost}>
+              <PenSquare className="size-4" aria-hidden="true" /> Write a post
+            </Button>
+          </div>
+        ) : (
+          <ul className="divide-y divide-line">
+            {posts.map((p) => (
+              <li key={p.id}>
+                <PostTeaser post={p} pinned={p === pinned} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Section>
   );
 }
 
@@ -370,84 +240,130 @@ function PostTeaser({ post, pinned }: { post: Post; pinned?: boolean }) {
   const author = useProfile(post.author_id);
   const photos = post.media.filter((m) => m.kind === 'image').length;
   const videos = post.media.length - photos;
-  const mediaText = [photos > 0 && plural(photos, 'photo'), videos > 0 && plural(videos, 'video')].filter(Boolean).join(' · ');
+  const mediaText = [photos > 0 && plural(photos, 'photo'), videos > 0 && plural(videos, 'video')].filter(Boolean).join(', ');
   return (
-    <Link
-      to="/feed"
-      className={cn(
-        'group relative block overflow-hidden rounded-2xl border p-3 transition-colors',
-        pinned ? 'border-transparent bg-brand-soft hover:brightness-[0.98]' : 'border-line bg-surface-2/60 hover:bg-surface-2',
-      )}
-    >
-      {pinned && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-brand-gradient" />}
-      <div className="flex items-center gap-2.5">
-        <Avatar profile={author} size={32} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold text-ink">{author?.full_name ?? 'Someone'}</span>
-          <span className="block text-xs text-ink-3">{formatRelative(post.created_at)}</span>
+    <Link to="/feed" className="flex gap-3 px-4 py-3.5 transition-colors hover:bg-surface-2/60">
+      <Avatar profile={author} size={36} />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-baseline gap-2">
+          <span className="truncate text-sm font-semibold text-ink">{author?.full_name ?? 'Someone'}</span>
+          <span className="shrink-0 text-xs text-ink-3">{formatRelative(post.created_at)}</span>
+          {pinned && (
+            <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-xs font-medium text-ink-3">
+              <Pin className="size-3 rotate-45" aria-hidden="true" /> Pinned
+            </span>
+          )}
         </span>
-        {pinned && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-brand-gradient px-2 py-0.5 text-[11px] font-bold text-white">
-            <Pin className="size-3 rotate-45" aria-hidden="true" /> Pinned
-          </span>
-        )}
-      </div>
-      {post.body && <p className="mt-2 line-clamp-2 text-[14px] leading-snug text-ink-2">{post.body}</p>}
-      <div className="mt-2 flex items-center gap-3 text-xs font-medium text-ink-3">
-        {mediaText && (
-          <span className="inline-flex items-center gap-1">
-            <ImagePlus className="size-3.5" aria-hidden="true" /> {mediaText}
-          </span>
-        )}
-        <span className="inline-flex items-center gap-1">
-          <Heart className={cn('size-3.5', post.likes.length > 0 && 'fill-like text-like')} aria-hidden="true" /> {post.likes.length}
+        {post.body && <span className="mt-0.5 line-clamp-2 block text-sm leading-snug text-ink-2">{post.body}</span>}
+        <span className="mt-1.5 flex items-center gap-3 text-xs text-ink-3">
+          {mediaText && (
+            <span className="inline-flex items-center gap-1">
+              <ImagePlus className="size-3.5" aria-hidden="true" /> {mediaText}
+            </span>
+          )}
+          <span>{plural(post.likes.length, 'like')}</span>
+          <span>{plural(post.comment_count, 'comment')}</span>
         </span>
-        <span className="inline-flex items-center gap-1">
-          <MessageCircle className="size-3.5" aria-hidden="true" /> {post.comment_count}
-        </span>
-      </div>
+      </span>
     </Link>
+  );
+}
+
+function OnlineList({ people }: { people: Profile[] }) {
+  const navigate = useNavigate();
+  const shown = people.slice(0, 6);
+  const open = async (p: Profile) => {
+    try {
+      const id = await openDirectWith(p.id);
+      navigate(`/chats/${id}`);
+    } catch (e) {
+      toastError(e, 'Could not open the chat');
+    }
+  };
+  return (
+    <Section title="Online now" action={people.length > shown.length ? <SeeAll to="/people">{`All ${people.length}`}</SeeAll> : undefined}>
+      <div className={cn(box, 'p-1.5')}>
+        {shown.length === 0 ? (
+          <p className="px-3 py-4 text-sm text-ink-3">Nobody else is online right now.</p>
+        ) : (
+          <ul>
+            {shown.map((p) => {
+              const state = presenceOf(p, true);
+              const sub = p.status_text || (state === 'online' ? p.role || PRESENCE_LABEL[state] : PRESENCE_LABEL[state]);
+              return (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    onClick={() => void open(p)}
+                    className="group flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-surface-2"
+                    aria-label={`Message ${p.full_name}`}
+                  >
+                    <Avatar profile={p} size={34} online />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium text-ink">{p.full_name}</span>
+                      <span className="block truncate text-xs text-ink-3">{sub}</span>
+                    </span>
+                    <MessageCircle className="size-4 shrink-0 text-ink-3 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </Section>
   );
 }
 
 function Celebrations() {
   const { anniversaries, newcomers } = useTeamHighlights();
   const me = useAuth((s) => s.profile?.id);
-  const online = useTeam((s) => s.online);
   if (anniversaries.length === 0 && newcomers.length === 0) return null;
   const items = [
     ...anniversaries.map(({ p, a }) => ({
       p,
-      tag: a.inDays === 0 ? 'Today!' : a.inDays === 1 ? 'Tomorrow' : `In ${a.inDays} days`,
-      text: `${plural(a.years, 'year')} at the company${p.id === me ? ' — congrats!' : ''}`,
-      icon: <PartyPopper className="size-3.5" aria-hidden="true" />,
+      text: `${plural(a.years, 'year')} at the company ${a.inDays === 0 ? 'today' : a.inDays === 1 ? 'tomorrow' : `in ${a.inDays} days`}${p.id === me ? ' (you)' : ''}`,
     })),
-    ...newcomers.map((p) => ({
-      p,
-      tag: 'New',
-      text: p.role ? `Joined as ${p.role}` : 'Just joined the team',
-      icon: <Sparkles className="size-3.5" aria-hidden="true" />,
-    })),
+    ...newcomers.map((p) => ({ p, text: p.role ? `New · ${p.role}` : 'Just joined' })),
   ].slice(0, 5);
   return (
-    <Card title="Celebrate the team" icon={<span aria-hidden="true">🎉</span>} delay={280}>
-      <ul className="flex flex-col gap-2">
-        {items.map(({ p, tag, text, icon }) => (
-          <li key={`${p.id}-${tag}`}>
-            <Link to={`/u/${p.id}`} className="flex items-center gap-3 rounded-2xl px-2 py-1.5 transition-colors hover:bg-surface-2">
-              <Avatar profile={p} size={40} online={Boolean(online[p.id])} />
+    <Section title="Team news">
+      <ul className={cn(box, 'p-1.5')}>
+        {items.map(({ p, text }) => (
+          <li key={`${p.id}-${text}`}>
+            <Link to={`/u/${p.id}`} className="flex items-center gap-3 rounded-xl px-2.5 py-2 transition-colors hover:bg-surface-2">
+              <Avatar profile={p} size={34} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold text-ink">{p.full_name}</span>
+                <span className="block truncate text-sm font-medium text-ink">{p.full_name}</span>
                 <span className="block truncate text-xs text-ink-3">{text}</span>
-              </span>
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold text-on-accent">
-                {icon}
-                {tag}
               </span>
             </Link>
           </li>
         ))}
       </ul>
-    </Card>
+    </Section>
+  );
+}
+
+function Shortcuts({ onNewGroup, onPost }: { onNewGroup: () => void; onPost: () => void }) {
+  const row = 'flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left text-sm font-medium text-ink transition-colors hover:bg-surface-2';
+  const icon = 'size-[18px] text-ink-3';
+  return (
+    <Section title="Shortcuts">
+      <div className={cn(box, 'p-1.5')}>
+        <button type="button" className={row} onClick={onNewGroup}>
+          <Users className={icon} aria-hidden="true" /> <span className="flex-1">Create a group</span>
+          <ChevronRight className="size-4 text-ink-3" aria-hidden="true" />
+        </button>
+        <button type="button" className={row} onClick={onPost}>
+          <ImagePlus className={icon} aria-hidden="true" /> <span className="flex-1">Share a photo or video</span>
+          <ChevronRight className="size-4 text-ink-3" aria-hidden="true" />
+        </button>
+        <Link to="/people" className={row}>
+          <UserSearch className={icon} aria-hidden="true" /> <span className="flex-1">Find someone</span>
+          <ChevronRight className="size-4 text-ink-3" aria-hidden="true" />
+        </Link>
+      </div>
+    </Section>
   );
 }

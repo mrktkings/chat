@@ -14,7 +14,7 @@ export const useBlocks = create<BlocksState>(() => ({ ids: {}, loaded: false }))
 onSignOut(() => useBlocks.setState({ ids: {}, loaded: false }));
 
 export async function loadBlocks() {
-  const { data, error } = await supabase.from('fc_blocks').select('blocked_id');
+  const { data, error } = await supabase.from('blocks').select('blocked_id');
   if (error) return;
   const ids: Record<string, true> = {};
   for (const row of (data ?? []) as Array<{ blocked_id: string }>) ids[row.blocked_id] = true;
@@ -22,7 +22,7 @@ export async function loadBlocks() {
 }
 
 export async function setBlocked(userId: string, block: boolean) {
-  const { error } = await supabase.rpc('fc_set_block', { p_user: userId, p_block: block });
+  const { error } = await supabase.rpc('set_block', { p_user: userId, p_block: block });
   if (error) throw error;
   useBlocks.setState((s) => {
     const ids = { ...s.ids };
