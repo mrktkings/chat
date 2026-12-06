@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { MessageCircle, Send } from 'lucide-react';
+import { MessageCircle, PartyPopper, Send, Sparkles, Users, type LucideIcon } from 'lucide-react';
 import { formatDateOnly, parseDateOnly, parseTs, upcomingAnniversary } from '../../lib/time';
 import { cn, firstName, plural } from '../../lib/utils';
 import { useAuth } from '../../stores/auth';
@@ -68,10 +68,17 @@ function SayHi({ p }: { p: Profile }) {
   );
 }
 
-function Card({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
+function Card({ title, icon: Icon, tone, children, className }: { title: string; icon?: LucideIcon; tone?: string; children: ReactNode; className?: string }) {
   return (
     <section className={cn('rounded-xl border border-line bg-surface p-4', className)} aria-label={title}>
-      <h2 className="mb-3 text-sm font-semibold text-ink">{title}</h2>
+      <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-ink">
+        {Icon && (
+          <span aria-hidden="true" className={cn('grid size-7 shrink-0 place-items-center rounded-lg', tone)}>
+            <Icon className="size-4" />
+          </span>
+        )}
+        {title}
+      </h2>
       {children}
     </section>
   );
@@ -100,7 +107,7 @@ export function TeamHighlights({ className }: { className?: string }) {
   return (
     <div className={cn('flex flex-col gap-4', className)}>
       {anniversaries.length > 0 && (
-        <Card title="Work anniversaries">
+        <Card title="Work anniversaries" icon={PartyPopper} tone="bg-amber-500/15 text-amber-600 dark:text-amber-400">
           <ul className="flex flex-col gap-2">
             {anniversaries.map(({ p, a }) => (
               <PersonRow
@@ -113,7 +120,7 @@ export function TeamHighlights({ className }: { className?: string }) {
         </Card>
       )}
       {newcomers.length > 0 && (
-        <Card title="New to the team">
+        <Card title="New to the team" icon={Sparkles} tone="bg-sky-500/15 text-sky-600 dark:text-sky-400">
           <ul className="flex flex-col gap-2">
             {newcomers.map((p) => (
               <PersonRow
@@ -128,7 +135,7 @@ export function TeamHighlights({ className }: { className?: string }) {
           </ul>
         </Card>
       )}
-      <Card title="Your team">
+      <Card title="Your team" icon={Users} tone="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
         <p className="text-sm text-ink-2">
           {plural(total, 'member')}
           {onlineCount > 0 && (
@@ -138,8 +145,8 @@ export function TeamHighlights({ className }: { className?: string }) {
             </>
           )}
         </p>
-        <Link to="/people" className="mt-2 inline-block text-sm font-medium text-brand-text hover:underline">
-          See everyone
+        <Link to="/colleagues" className="mt-2 inline-block text-sm font-medium text-brand-text hover:underline">
+          See all colleagues
         </Link>
       </Card>
     </div>

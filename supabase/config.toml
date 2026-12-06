@@ -4,3 +4,7 @@ project_id = "free-chat"
 
 [functions.fc-signup]
 verify_jwt = false
+
+# checks the caller's login itself (works with both legacy and new API keys)
+[functions.fc-push]
+verify_jwt = false

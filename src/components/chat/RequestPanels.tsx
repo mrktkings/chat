@@ -48,7 +48,7 @@ export function IncomingRequest({ conv }: { conv: Conversation }) {
     <div className={panel} role="region" aria-label={isGroup ? 'Group invite' : 'Message request'}>
       <div className="mx-auto flex max-w-xl flex-col items-center text-center">
         {isGroup ? (
-          <span className="grid size-12 place-items-center rounded-full bg-surface-2 text-ink-2">
+          <span className="grid size-12 place-items-center rounded-full bg-amber-500/15 text-amber-600 dark:bg-amber-400/15 dark:text-amber-300">
             <Lock className="size-5" aria-hidden="true" />
           </span>
         ) : (

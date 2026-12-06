@@ -138,7 +138,7 @@ export function Modal({
           </header>
         )}
         <div className={cn('min-h-0 flex-1 overflow-y-auto scroll-thin', !bare && 'px-5 pb-5')}>{children}</div>
-        {footer && <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-line px-5 py-3 pb-safe">{footer}</footer>}
+        {footer && <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-line px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">{footer}</footer>}
       </div>
     </div>,
     document.body,

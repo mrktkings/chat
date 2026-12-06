@@ -17,18 +17,19 @@ import {
 } from 'lucide-react';
 import { cn, firstName } from '../../lib/utils';
 import { formatListTime } from '../../lib/time';
-import { myId } from '../../stores/auth';
-import { isVisibleRequest, loadConversations, openDirectWith, requestCount, useChat } from '../../stores/chat';
+import { myId, useAuth } from '../../stores/auth';
+import { isSelfSpace, isVisibleRequest, loadConversations, openDirectWith, openMyFiles, requestCount, useChat } from '../../stores/chat';
 import { activeProfiles, matchesQuery, useTeam } from '../../stores/team';
 import { useDrafts } from '../../stores/drafts';
 import { toastError } from '../../stores/toast';
 import type { Conversation } from '../../types';
 import { Avatar, ConversationAvatar, otherMemberId } from '../Avatar';
 import { SearchInput } from '../PeoplePicker';
-import { Button, CountBadge, EmptyState, IconButton, Skeleton } from '../ui';
+import { NotificationPrompt } from '../NotificationPrompt';
+import { Button, ChipTabs, CountBadge, EmptyState, IconButton, Skeleton } from '../ui';
 import { ChatsArt, PeopleArt } from '../art';
 import { NewChatModal } from './NewChatModal';
-import { OnlineNowRow } from '../OnlineNow';
+import { ColleaguesPreview } from '../OnlineNow';
 
 type Filter = 'all' | 'unread' | 'groups' | 'requests';
 
@@ -36,6 +37,7 @@ export function useConversationTitle(c: Conversation | undefined): string {
   const otherId = c && c.type === 'direct' ? otherMemberId(c) : null;
   const other = useTeam((s) => (otherId ? s.profiles[otherId] : undefined));
   if (!c) return '';
+  if (isSelfSpace(c)) return 'You';
   if (c.type === 'group') return c.title || 'Group';
   return other?.full_name ?? 'Unknown';
 }
@@ -56,6 +58,7 @@ export function ChatList({ activeId }: { activeId?: string }) {
   if (filter === 'requests' && requests === 0) setFilter('all');
 
   const titleOf = (c: Conversation) => {
+    if (isSelfSpace(c, me)) return 'You';
     if (c.type === 'group') return c.title || 'Group';
     const other = otherMemberId(c);
     return (other && profiles[other]?.full_name) || 'Unknown';
@@ -68,20 +71,32 @@ export function ChatList({ activeId }: { activeId?: string }) {
         .filter((c) => c.type === 'group' || c.last_message_preview !== null || c.id === activeId)
         // requests live in their own list until they're accepted
         .filter((c) => (filter === 'requests' ? isVisibleRequest(c) : c.my_state !== 'pending'))
-        .filter((c) => (filter === 'unread' ? c.unread_count > 0 : filter === 'groups' ? c.type === 'group' : true))
+        .filter((c) => (filter === 'unread' ? c.unread_count > 0 : filter === 'groups' ? c.type === 'group' && !isSelfSpace(c, me) : true))
         .filter((c) => {
           if (!needle) return true;
           if (titleOf(c).toLowerCase().includes(needle)) return true;
+          if (isSelfSpace(c, me)) return 'my files'.includes(needle);
           if (c.type === 'direct') {
             const other = profiles[otherMemberId(c) ?? ''];
             return other ? matchesQuery(other, needle) : false;
           }
           return false;
         })
-        .sort((a, b) => Number(b.pinned) - Number(a.pinned) || (a.last_message_at < b.last_message_at ? 1 : -1))
+        // "You" (your own space) always sits at the top, then pinned chats, then the newest
+        .sort(
+          (a, b) =>
+            Number(isSelfSpace(b, me)) - Number(isSelfSpace(a, me)) ||
+            Number(b.pinned) - Number(a.pinned) ||
+            (a.last_message_at < b.last_message_at ? 1 : -1),
+        )
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [conversations, q, filter, activeId, profiles]);
+  }, [conversations, q, filter, activeId, profiles, me]);
+
+  // "You" is there by default: until your own space exists, a placeholder row creates it on tap
+  const hasSelf = useMemo(() => Object.values(conversations).some((c) => isSelfSpace(c, me)), [conversations, me]);
+  const showSelfPlaceholder = filter === 'all' && !q.trim() && !hasSelf;
+  const otherChats = list.filter((c) => !isSelfSpace(c, me)).length;
 
   const peopleMatches = useMemo(() => {
     if (!q.trim()) return [];
@@ -102,52 +117,35 @@ export function ChatList({ activeId }: { activeId?: string }) {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="shrink-0 px-4 pb-2 pt-4">
-        <div className="flex items-center justify-between">
-          {filter === 'requests' ? (
-            <div className="flex min-w-0 items-center gap-1">
-              <IconButton label="Back to all chats" onClick={() => setFilter('all')} className="-ml-2">
-                <ArrowLeft />
-              </IconButton>
-              <h1 className="truncate text-2xl font-bold tracking-tight text-ink">Requests</h1>
-            </div>
-          ) : (
-            <h1 className="text-2xl font-bold tracking-tight text-ink">Chats</h1>
+      <header className="shrink-0 pt-safe">
+        <div className="flex h-14 items-center gap-1 px-4 md:h-16">
+          {filter === 'requests' && (
+            <IconButton label="Back to all chats" onClick={() => setFilter('all')} className="-ml-2">
+              <ArrowLeft />
+            </IconButton>
           )}
+          <h1 className="min-w-0 flex-1 truncate text-[22px] font-bold tracking-tight text-ink md:text-2xl">
+            {filter === 'requests' ? 'Message requests' : 'Chats'}
+          </h1>
           <IconButton label="New chat" variant="soft" onClick={() => setNewOpen(true)}>
             <MessageCirclePlus />
           </IconButton>
         </div>
-        <SearchInput value={q} onChange={setQ} placeholder="Search chats or people" className="mt-3" />
-        <div className="no-scrollbar -mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4" role="tablist" aria-label="Filter chats">
-          {(
-            [['all', 'All'], ['unread', 'Unread'], ['groups', 'Groups'], ...(requests > 0 ? ([['requests', 'Requests']] as const) : [])] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              aria-selected={filter === value}
-              onClick={() => setFilter(value)}
-              className={cn(
-                'relative flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-[background-color,color,box-shadow] duration-200 pointer-coarse:after:absolute pointer-coarse:after:-inset-y-1.5 pointer-coarse:after:inset-x-0',
-                filter === value ? 'bg-ink text-surface' : 'bg-surface-2 text-ink-2 hover:text-ink',
-              )}
-            >
-              {value === 'requests' && <Inbox className="size-3.5" aria-hidden="true" />}
-              {label}
-              {value === 'requests' && requests > 0 && (
-                <span
-                  className={cn(
-                    'grid h-4 min-w-4 place-items-center rounded-full px-1 text-[10px] font-bold',
-                    filter === value ? 'bg-surface/25 text-surface' : 'bg-accent text-on-accent',
-                  )}
-                >
-                  {requests}
-                </span>
-              )}
-            </button>
-          ))}
+        <div className="flex flex-col gap-2.5 px-4 pb-3">
+          <SearchInput value={q} onChange={setQ} placeholder="Search chats or colleagues" />
+          {/* requests open from their own row in the list, so the filters always fit on one line */}
+          {filter !== 'requests' && (
+            <ChipTabs<Filter>
+              label="Filter chats"
+              value={filter}
+              onChange={setFilter}
+              options={[
+                { value: 'all', label: 'All' },
+                { value: 'unread', label: 'Unread' },
+                { value: 'groups', label: 'Groups' },
+              ]}
+            />
+          )}
         </div>
       </header>
 
@@ -175,50 +173,59 @@ export function ChatList({ activeId }: { activeId?: string }) {
               </Button>
             }
           />
-        ) : list.length === 0 && peopleMatches.length === 0 && !(filter === 'all' && requests > 0 && !q) ? (
+        ) : list.length === 0 && peopleMatches.length === 0 && !(filter === 'all' && !q) ? (
           q ? (
-            <EmptyState art={<PeopleArt className="w-[170px]" />} title="No matches" body={`No chats or people match “${q}”.`} />
-          ) : filter !== 'all' ? (
-            <p className="px-6 py-10 text-center text-sm text-ink-3">{filter === 'unread' ? "You're all caught up." : 'No groups yet.'}</p>
+            <EmptyState art={<PeopleArt className="w-[170px]" />} title="No matches" body={`No chats or colleagues match “${q}”.`} />
           ) : (
-            <EmptyState
-              art={<ChatsArt />}
-              title="No chats yet"
-              body="Start a conversation with a teammate or create a group."
-              action={
-                <Button onClick={() => setNewOpen(true)}>
-                  <MessageCirclePlus className="size-4" aria-hidden="true" /> Start a chat
-                </Button>
-              }
-            />
+            <p className="px-6 py-10 text-center text-sm text-ink-3">
+              {filter === 'unread' ? "You're all caught up." : filter === 'requests' ? 'No requests.' : 'No groups yet.'}
+            </p>
           )
         ) : (
           <>
-            {filter === 'all' && !q && <OnlineNowRow size={46} className="border-b border-line px-2 pb-2" />}
+            {filter === 'all' && !q && <NotificationPrompt className="px-3 pb-2" />}
+            {filter === 'all' && !q && <ColleaguesPreview className="border-b border-line pb-2" />}
             {filter === 'all' && requests > 0 && !q && <RequestsEntry count={requests} onOpen={() => setFilter('requests')} />}
             {filter === 'requests' && list.length > 0 && (
               <p className="flex items-start gap-2 px-5 pb-2 pt-1 text-[13px] text-ink-2">
-                <Lock className="mt-0.5 size-3.5 shrink-0 text-brand-text" aria-hidden="true" />
+                <Lock className="mt-0.5 size-3.5 shrink-0 text-ink" aria-hidden="true" />
                 Open a request to accept or decline it. People can't see that you've read their messages until you accept.
               </p>
             )}
             <ul className="flex flex-col gap-0.5 px-2 pt-1">
+              {showSelfPlaceholder && (
+                <li>
+                  <SelfEntry />
+                </li>
+              )}
               {list.map((c) => (
                 <li key={c.id}>
                   <ConversationRow c={c} title={titleOf(c)} active={c.id === activeId} />
                 </li>
               ))}
             </ul>
+            {filter === 'all' && !q && otherChats === 0 && requests === 0 && (
+              <EmptyState
+                art={<ChatsArt />}
+                title="No chats yet"
+                body="Say hi to a colleague or create a group."
+                action={
+                  <Button onClick={() => setNewOpen(true)}>
+                    <MessageCirclePlus className="size-4" aria-hidden="true" /> Start a chat
+                  </Button>
+                }
+              />
+            )}
             {peopleMatches.length > 0 && (
               <div className="mt-3 px-2">
-                <p className="px-3 pb-1 text-xs font-bold uppercase tracking-wider text-ink-3">People</p>
+                <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-ink-3">Colleagues</p>
                 <ul>
                   {peopleMatches.map((p) => (
                     <li key={p.id}>
                       <button
                         type="button"
                         onClick={() => void startChat(p.id)}
-                        className="flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left hover:bg-surface-2"
+                        className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-surface-2"
                       >
                         <Avatar profile={p} size={42} online={Boolean(online[p.id])} />
                         <span className="min-w-0 flex-1">
@@ -243,20 +250,54 @@ export function ChatList({ activeId }: { activeId?: string }) {
   );
 }
 
+/** "You": shown before your own space exists; tapping it creates the space and opens it. */
+function SelfEntry() {
+  const meProfile = useAuth((s) => s.profile);
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const open = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      navigate(`/chats/${await openMyFiles()}`);
+    } catch (e) {
+      toastError(e, 'Could not open your chat');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <button
+      type="button"
+      onClick={() => void open()}
+      aria-busy={busy}
+      className="relative flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors duration-150 hover:bg-surface-2/70"
+    >
+      <Avatar profile={meProfile} size={48} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[15px] font-semibold text-ink">You</span>
+        <span className="mt-0.5 block truncate text-sm italic text-ink-3">
+          {busy ? 'Opening…' : 'Message yourself · notes and files for all your devices'}
+        </span>
+      </span>
+    </button>
+  );
+}
+
 function RequestsEntry({ count, onOpen }: { count: number; onOpen: () => void }) {
   return (
-    <div className="px-2 pb-1 pt-1">
+    <div className="px-2 pt-1">
       <button
         type="button"
         onClick={onOpen}
-        className="group flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors hover:bg-surface-2"
+        className="group flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-surface-2/70"
       >
-        <span className="grid size-12 shrink-0 place-items-center rounded-full bg-surface-2 text-ink-2">
+        <span className="grid size-12 shrink-0 place-items-center rounded-full bg-amber-500/15 text-amber-600 dark:bg-amber-400/15 dark:text-amber-300">
           <Inbox className="size-5" aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block font-semibold text-ink">Message requests</span>
-          <span className="block truncate text-sm text-ink-2">{count === 1 ? '1 request is' : `${count} requests are`} waiting for you</span>
+          <span className="block text-[15px] font-semibold text-ink">Message requests</span>
+          <span className="mt-0.5 block truncate text-sm text-ink-2">{count === 1 ? '1 person wants' : `${count} people want`} to chat</span>
         </span>
         <CountBadge count={count} label="requests" />
         <ChevronRight className="size-5 shrink-0 text-ink-3 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
@@ -284,9 +325,10 @@ export function ConversationRow({ c, title, active }: { c: Conversation; title: 
   const Icon = c.last_message_kind ? kindIcon[c.last_message_kind] : undefined;
   const inviter = useTeam((s) => (request && c.invited_by ? s.profiles[c.invited_by] : undefined));
   const draft = useDrafts((s) => (active ? undefined : s[c.id]));
+  const self = isSelfSpace(c, me);
 
   let prefix = '';
-  if (c.last_message_kind !== 'system' && c.last_message_kind !== 'deleted' && c.last_message_preview) {
+  if (!self && c.last_message_kind !== 'system' && c.last_message_kind !== 'deleted' && c.last_message_preview) {
     if (c.last_message_sender === me) prefix = 'You: ';
     else if (c.type === 'group' && sender) prefix = `${firstName(sender.full_name)}: `;
   }
@@ -311,7 +353,7 @@ export function ConversationRow({ c, title, active }: { c: Conversation; title: 
         <span className="mt-0.5 flex items-center gap-2">
           <span className={cn('flex min-w-0 flex-1 items-center gap-1 truncate text-sm', unread ? 'font-medium text-ink' : 'text-ink-2')}>
             {request && c.type === 'group' ? (
-              <span className="truncate font-medium text-brand-text">
+              <span className="truncate font-medium text-ink">
                 {inviter ? `${firstName(inviter.full_name)} invited you to join` : 'You were invited to join'}
               </span>
             ) : draft && typers.length === 0 ? (
@@ -328,8 +370,10 @@ export function ConversationRow({ c, title, active }: { c: Conversation; title: 
                 </span>
                 typing
               </span>
-            ) : c.last_message_preview === null ? (
-              <span className="truncate italic text-ink-3">{c.type === 'group' ? 'New group' : 'No messages yet'}</span>
+            ) : c.last_message_preview === null || (self && c.last_message_kind === 'system') ? (
+              <span className="truncate italic text-ink-3">
+                {self ? 'Message yourself · notes and files for all your devices' : c.type === 'group' ? 'New group' : 'No messages yet'}
+              </span>
             ) : (
               <>
                 {prefix && <span className="shrink-0">{prefix}</span>}

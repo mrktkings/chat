@@ -5,7 +5,7 @@ import { LIMITS } from '../../lib/config';
 import { prepareForChat, prepareInOrder, revokePrepared, type PreparedFile } from '../../lib/media';
 import { formatLastSeen } from '../../lib/time';
 import { cn, firstName, plural } from '../../lib/utils';
-import { openConversation, setActiveConversation, typingUserIds, useChat } from '../../stores/chat';
+import { isSelfSpace, openConversation, setActiveConversation, typingUserIds, useChat } from '../../stores/chat';
 import { PRESENCE_LABEL, presenceOf, useTeam } from '../../stores/team';
 import { toast, toastError } from '../../stores/toast';
 import type { Conversation, Message } from '../../types';
@@ -35,8 +35,8 @@ export function ConversationView({ convId }: { convId: string }) {
     if (!loaded) return <PageSpinner label="Loading chat" />;
     return (
       <div className="flex h-full w-full flex-col bg-surface">
-        <div className="pt-safe lg:hidden">
-          <div className="flex h-16 items-center px-2">
+        <div className="pt-safe md:hidden">
+          <div className="flex h-14 items-center px-2">
             <BackButton />
           </div>
         </div>
@@ -66,7 +66,7 @@ function BackToChats() {
 function BackButton() {
   const navigate = useNavigate();
   return (
-    <IconButton label="Back to chats" className="lg:hidden" onClick={() => navigate('/chats')}>
+    <IconButton label="Back to chats" className="md:hidden" onClick={() => navigate('/chats')}>
       <ArrowLeft />
     </IconButton>
   );
@@ -255,6 +255,8 @@ function ConversationHeader({ conv, onOpenInfo, infoOpen }: { conv: Conversation
         ? `${firstName(profiles[typers[0]]?.full_name) || 'Someone'} is typing…`
         : `${typers.length} people are typing…`
       : 'typing…';
+  } else if (isSelfSpace(conv)) {
+    subtitle = 'Message yourself · on all your devices';
   } else if (isGroup) {
     subtitle = `${plural(conv.member_ids.length, 'member')}${onlineCount > 0 ? ` · ${onlineCount} online` : ''}`;
   } else if (other && !other.active) {
@@ -275,19 +277,19 @@ function ConversationHeader({ conv, onOpenInfo, infoOpen }: { conv: Conversation
 
   return (
     <header className="relative z-[4] shrink-0 border-b border-line bg-surface pt-safe">
-      <div className="flex h-16 items-center gap-1 px-2 sm:px-3">
+      <div className="flex h-14 items-center gap-1 px-2 sm:h-16 sm:px-3">
         <BackButton />
         <button
           type="button"
           onClick={onOpenInfo}
-          className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-1.5 py-1.5 text-left transition-colors hover:bg-surface-2"
+          className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-1.5 py-1 text-left transition-colors hover:bg-surface-2"
           aria-label={`${title} — open ${isGroup ? 'group' : 'contact'} info`}
         >
-          <ConversationAvatar conversation={conv} size={42} />
+          <ConversationAvatar conversation={conv} size={40} />
           <span className="min-w-0">
             <span className="block truncate text-[16px] font-semibold leading-tight text-ink">{title}</span>
             <span
-              className={cn('block truncate text-[13px] leading-tight', subtitleTone === 'brand' ? 'font-medium text-brand-text' : 'text-ink-3')}
+              className={cn('mt-0.5 block truncate text-[13px] leading-tight', subtitleTone === 'brand' ? 'font-medium text-brand-text' : 'text-ink-3')}
               aria-live="polite"
             >
               {subtitle}

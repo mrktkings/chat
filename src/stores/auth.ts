@@ -30,6 +30,12 @@ export function onSignOut(fn: () => void) {
   resetHandlers.push(fn);
 }
 
+const leaveHandlers: Array<() => Promise<unknown>> = [];
+/** Runs while still signed in, just before signing out (e.g. to stop push notifications to this device). */
+export function beforeSignOut(fn: () => Promise<unknown>) {
+  leaveHandlers.push(fn);
+}
+
 let loadedFor: string | null = null;
 
 async function applySession(session: Session | null) {
@@ -53,6 +59,8 @@ export async function loadMyProfile() {
   if (!session) return;
   const { data, error } = await supabase.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
   if (error) {
+    // offline or a hiccup: keep showing the copy saved on this device, if there is one
+    if (useAuth.getState().profile?.id === session.user.id) return;
     useAuth.setState({ status: 'signedIn', problem: 'error' });
     return;
   }
@@ -157,6 +165,8 @@ export async function signUp(input: SignUpInput): Promise<void> {
 }
 
 export async function signOut() {
+  // don't let a slow network keep someone from signing out
+  await Promise.race([Promise.allSettled(leaveHandlers.map((fn) => fn())), new Promise((r) => setTimeout(r, 3000))]);
   try {
     await supabase.auth.signOut({ scope: 'local' });
   } finally {

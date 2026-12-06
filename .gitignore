@@ -10,3 +10,5 @@ dist
 .wrangler
 supabase/.temp
 supabase/.branches
+# Edge Function secrets (VAPID private key), loaded with: npx supabase secrets set --env-file supabase/functions/.env
+supabase/functions/.env

@@ -24,7 +24,7 @@ const items: Array<{
   { to: '/home', label: 'Home', icon: House },
   { to: '/chats', label: 'Chats', icon: MessageCircle, badge: 'chats' },
   { to: '/feed', label: 'Feed', icon: Newspaper, badge: 'fresh' },
-  { to: '/people', label: 'People', icon: Users },
+  { to: '/colleagues', label: 'Colleagues', icon: Users },
 ];
 
 function NavBadge({ kind, unread, requests, fresh }: { kind?: 'chats' | 'fresh'; unread: number; requests: number; fresh: number }) {
@@ -55,15 +55,19 @@ function NavBadge({ kind, unread, requests, fresh }: { kind?: 'chats' | 'fresh';
 export function SideNav() {
   const { unread, requests, fresh } = useBadges();
   const me = useAuth((s) => s.profile);
+  // short screens (phones on their side): icons only, so everything fits without scrolling
   const railItem = (isActive: boolean) =>
     cn(
-      'group flex w-14 flex-col items-center gap-1 rounded-xl py-2 text-[11px] font-medium transition-colors duration-150',
-      isActive ? 'bg-surface-2 text-ink' : 'text-ink-3 hover:bg-surface-2/60 hover:text-ink',
+      'group flex w-[64px] flex-col items-center gap-1 whitespace-nowrap rounded-xl py-2 text-[11px] font-medium tracking-tight transition-colors duration-150 short:py-2.5',
+      isActive ? 'bg-brand-soft text-brand-text' : 'text-ink-3 hover:bg-surface-2 hover:text-ink',
     );
   return (
-    <nav aria-label="Main" className="hidden w-[76px] shrink-0 flex-col items-center border-r border-line bg-surface py-3 md:flex">
-      <NavLink to="/home" className="mb-5 rounded-xl" aria-label={`${APP_NAME} home`}>
-        <LogoMark size={36} />
+    <nav
+      aria-label="Main"
+      className="no-scrollbar hidden w-[76px] shrink-0 flex-col items-center overflow-y-auto border-r border-line bg-surface py-3 short:py-2 md:flex"
+    >
+      <NavLink to="/home" className="mb-5 shrink-0 rounded-xl short:mb-2" aria-label={`${APP_NAME} home`}>
+        <LogoMark size={36} className="short:size-8" />
       </NavLink>
       <ul className="flex flex-1 flex-col items-center gap-1">
         {items.map(({ to, label, icon: Icon, badge }) => (
@@ -72,25 +76,25 @@ export function SideNav() {
               {({ isActive }) => (
                 <>
                   <span className="relative">
-                    <Icon className={cn('size-[22px]', isActive && 'text-brand-text')} aria-hidden="true" strokeWidth={isActive ? 2.2 : 1.8} />
+                    <Icon className="size-[22px]" aria-hidden="true" strokeWidth={isActive ? 2.2 : 1.8} />
                     <NavBadge kind={badge} unread={unread} requests={requests} fresh={fresh} />
                   </span>
-                  {label}
+                  <span className="short:sr-only">{label}</span>
                 </>
               )}
             </NavLink>
           </li>
         ))}
       </ul>
-      <NavLink to="/settings" className={({ isActive }) => railItem(isActive)}>
+      <NavLink to="/settings" className={({ isActive }) => cn(railItem(isActive), 'shrink-0')}>
         {({ isActive }) => (
           <>
-            <Settings className={cn('size-[22px]', isActive && 'text-brand-text')} aria-hidden="true" strokeWidth={isActive ? 2.2 : 1.8} />
-            Settings
+            <Settings className="size-[22px]" aria-hidden="true" strokeWidth={isActive ? 2.2 : 1.8} />
+            <span className="short:sr-only">Settings</span>
           </>
         )}
       </NavLink>
-      <NavLink to={me ? `/u/${me.id}` : '/settings'} className="mt-3 rounded-full" aria-label="My profile">
+      <NavLink to={me ? `/u/${me.id}` : '/settings'} className="mt-3 shrink-0 rounded-full short:mt-2" aria-label="My profile">
         <Avatar profile={me} size={34} online presence={me?.presence === 'dnd' ? 'dnd' : me?.presence === 'away' ? 'away' : 'online'} />
       </NavLink>
     </nav>
@@ -110,9 +114,11 @@ export function BottomNav() {
             <NavLink to={to} className={({ isActive }) => tab(isActive)}>
               {({ isActive }) => (
                 <>
-                  <span className="relative">
-                    <Icon className="size-[22px]" aria-hidden="true" strokeWidth={isActive ? 2.2 : 1.8} />
-                    <NavBadge kind={badge} unread={unread} requests={requests} fresh={fresh} />
+                  <span className={cn('rounded-full px-4 py-1 transition-colors duration-150', isActive && 'bg-brand-soft')}>
+                    <span className="relative block">
+                      <Icon className="size-[22px]" aria-hidden="true" strokeWidth={isActive ? 2.2 : 1.8} />
+                      <NavBadge kind={badge} unread={unread} requests={requests} fresh={fresh} />
+                    </span>
                   </span>
                   {label}
                 </>

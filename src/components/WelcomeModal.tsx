@@ -28,7 +28,7 @@ function wantsWelcome() {
 }
 
 const STEPS: Array<{ icon: LucideIcon; title: string; text: string; to: string }> = [
-  { icon: MessageCirclePlus, title: 'Message a teammate', text: 'Find someone in People and start a chat', to: '/people' },
+  { icon: MessageCirclePlus, title: 'Message a colleague', text: 'Find someone in Colleagues and start a chat', to: '/colleagues' },
   { icon: Newspaper, title: 'Post an update', text: 'Share a photo, a video or some news', to: '/feed' },
   { icon: SlidersHorizontal, title: 'Status and privacy', text: 'Away, do not disturb, public or private', to: '/settings' },
 ];

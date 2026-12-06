@@ -72,6 +72,8 @@ export interface Conversation {
   pinned_by: string | null;
   pinned_at: string | null;
   block_changed_at: string | null;
+  /** newest message my app has received here (missing until the database is updated) */
+  last_delivered_at?: string | null;
 }
 
 export interface Member {
@@ -79,6 +81,8 @@ export interface Member {
   user_id: string;
   role: 'admin' | 'member';
   last_read_at: string;
+  /** newest message their app has received (double ticks); missing until the database is updated */
+  last_delivered_at?: string;
   muted: boolean;
   pinned: boolean;
   joined_at: string;

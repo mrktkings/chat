@@ -70,7 +70,7 @@ function Lightbox({ items, startIndex, onClose }: { items: LightboxItem[]; start
       aria-modal="true"
       aria-label="Photo and video viewer"
     >
-      <header className="flex items-center justify-between gap-2 px-3 py-2 pt-safe">
+      <header className="flex items-center justify-between gap-2 px-3 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))]">
         <span className="pl-2 text-sm font-medium text-white/80 tabular-nums">{count > 1 ? `${i + 1} / ${count}` : ''}</span>
         <div className="flex items-center gap-1">
           <button

@@ -5,24 +5,38 @@ import { cn, initials } from '../lib/utils';
 import type { Conversation, Presence, Profile } from '../types';
 import { PRESENCE_LABEL, useIsOnline, useProfile, type PresenceState } from '../stores/team';
 import { myId } from '../stores/auth';
+import { isSelfSpace } from '../stores/chat';
 
 type MiniProfile = Pick<Profile, 'id' | 'full_name' | 'avatar_path'> & {
   presence?: Presence;
 };
 
-/** Muted, flat colours for people without a photo (picked from their id, so it never changes). */
-const TONES = ['#6e56cf', '#2f6fd0', '#0f8a7e', '#3f7d20', '#a86a12', '#c4511f', '#c0365f', '#5b6475'];
+/**
+ * Soft two-tone gradients for people without a photo (picked from their id, so it never changes).
+ * [light top-left, deep bottom-right]; white initials stay readable across each one.
+ */
+const TONES: Array<[string, string]> = [
+  ['#8f72ff', '#5a43e6'], // violet
+  ['#5a8cff', '#2d5bd6'], // blue
+  ['#2bb3a0', '#0d7a80'], // teal
+  ['#52b665', '#1f8048'], // green
+  ['#f2a23a', '#d2601a'], // amber
+  ['#ff7b5c', '#dc3b45'], // coral
+  ['#f45f9c', '#c22f78'], // pink
+  ['#8190c4', '#48548a'], // slate
+];
 
-function toneFor(id?: string | null): string {
+function toneFor(id?: string | null): [string, string] {
   let h = 0;
   const s = id ?? '';
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
   return TONES[h % TONES.length];
 }
 
-/** Background for an initials avatar (name kept from when these were gradients). */
+/** Background for an initials avatar. */
 export function gradientFor(id?: string | null): CSSProperties {
-  return { backgroundColor: toneFor(id) };
+  const [from, to] = toneFor(id);
+  return { backgroundColor: to, backgroundImage: `linear-gradient(135deg, ${from}, ${to})` };
 }
 
 /**
@@ -30,7 +44,7 @@ export function gradientFor(id?: string | null): CSSProperties {
  * Mixed with the text colour so it stays legible on light and dark backgrounds.
  */
 export function nameColorFor(id?: string | null): CSSProperties {
-  return { color: `color-mix(in oklab, ${toneFor(id)} 75%, var(--fc-ink))` };
+  return { color: `color-mix(in oklab, ${toneFor(id)[1]} 75%, var(--fc-ink))` };
 }
 
 const DOT_COLOR: Record<Exclude<PresenceState, 'offline'>, string> = {
@@ -174,6 +188,8 @@ export function otherMemberId(c: Pick<Conversation, 'member_ids'>): string | nul
 }
 
 export function ConversationAvatar({ conversation, size = 44 }: { conversation: Conversation; size?: number }) {
+  // your own space shows your own face
+  if (isSelfSpace(conversation)) return <UserAvatar userId={conversation.member_ids[0]} size={size} showOnline={false} />;
   if (conversation.type === 'group') return <GroupAvatar conversation={conversation} size={size} />;
   return <UserAvatar userId={otherMemberId(conversation)} size={size} />;
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { AlertTriangle, AtSign, Camera, Check, Eye, EyeOff, Globe, Lock, ShieldCheck, X } from 'lucide-react';
-import { APP_NAME, USERNAME_RE } from '../lib/config';
+import { USERNAME_RE } from '../lib/config';
 import { errorMessage } from '../lib/supabase';
 import { cn } from '../lib/utils';
 import { fetchSignupInfo, signIn, signUp, SignUpError } from '../stores/auth';
@@ -9,7 +9,7 @@ import { uploadMyAvatar } from '../stores/profile';
 import { toast } from '../stores/toast';
 import type { Gender } from '../types';
 import { Button, Field, IconButton, Input, Segmented } from '../components/ui';
-import { LogoMark } from '../components/Logo';
+import { AppName, LogoMark } from '../components/Logo';
 import { markWelcome } from '../components/WelcomeModal';
 
 type Mode = 'login' | 'signup';
@@ -24,9 +24,10 @@ export default function AuthPage() {
     <div className="min-h-dvh bg-bg">
       <main className="flex min-h-dvh flex-col items-center px-4 pb-10 pt-[max(2.5rem,env(safe-area-inset-top))] sm:justify-center sm:px-8 sm:py-12">
         <div className="w-full max-w-[420px]">
-          <div className="mb-6 flex items-center justify-center gap-2.5">
-            <LogoMark size={32} />
-            <span className="text-lg font-semibold tracking-tight text-ink">{APP_NAME}</span>
+          <div className="mb-7 flex flex-col items-center text-center">
+            <LogoMark size={56} className="animate-enter" />
+            <AppName className="mt-3 text-2xl text-ink" />
+            <p className="mt-1 text-sm text-ink-3">Phone ⇄ work laptop. No WhatsApp needed.</p>
           </div>
           <div className="rounded-2xl border border-line bg-surface p-5 shadow-soft sm:p-7">
             <div className="mb-6 grid grid-cols-2 gap-1 rounded-xl bg-surface-2 p-1" role="tablist" aria-label="Account">

@@ -3,7 +3,7 @@ import { Check, Forward, Lock } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { myId } from '../../stores/auth';
 import { useBlocks } from '../../stores/blocks';
-import { findDirectWith, forwardMessage, openDirectWith, previewOf, useChat } from '../../stores/chat';
+import { findDirectWith, forwardMessage, isSelfSpace, openDirectWith, previewOf, useChat } from '../../stores/chat';
 import { activeProfiles, matchesQuery, useTeam } from '../../stores/team';
 import { toast, toastError } from '../../stores/toast';
 import type { Conversation, Message } from '../../types';
@@ -14,7 +14,7 @@ import { Modal } from '../ui/Modal';
 
 const MAX_TARGETS = 10;
 
-/** Pick chats (or teammates without a chat yet) and send them a copy of a message. */
+/** Pick chats (or colleagues without a chat yet) and send them a copy of a message. */
 export function ForwardModal({ msg, open, onClose }: { msg: Message; open: boolean; onClose: () => void }) {
   const conversations = useChat((s) => s.conversations);
   const profiles = useTeam((s) => s.profiles);
@@ -24,18 +24,19 @@ export function ForwardModal({ msg, open, onClose }: { msg: Message; open: boole
   const [picked, setPicked] = useState<string[]>([]); // conversation ids, or "user:<id>" for a new direct chat
   const [busy, setBusy] = useState(false);
 
-  const titleOf = (c: Conversation) => (c.type === 'group' ? c.title || 'Group' : (profiles[otherMemberId(c) ?? '']?.full_name ?? 'Unknown'));
+  const titleOf = (c: Conversation) =>
+    isSelfSpace(c) ? 'You' : c.type === 'group' ? c.title || 'Group' : (profiles[otherMemberId(c) ?? '']?.full_name ?? 'Unknown');
 
   const chats = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return Object.values(conversations)
       .filter((c) => c.my_state === 'active' && c.can_send && (c.type === 'group' || c.last_message_preview !== null))
       .filter((c) => !needle || titleOf(c).toLowerCase().includes(needle))
-      .sort((a, b) => (a.last_message_at < b.last_message_at ? 1 : -1));
+      .sort((a, b) => Number(isSelfSpace(b)) - Number(isSelfSpace(a)) || (a.last_message_at < b.last_message_at ? 1 : -1));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conversations, profiles, q]);
 
-  // teammates I haven't chatted with yet (only while searching)
+  // colleagues I haven't chatted with yet (only while searching)
   const people = useMemo(() => {
     if (!q.trim()) return [];
     return activeProfiles(profiles)
@@ -105,7 +106,7 @@ export function ForwardModal({ msg, open, onClose }: { msg: Message; open: boole
         <Forward className="size-4 shrink-0 text-brand-text" aria-hidden="true" />
         <span className="line-clamp-2">{preview}</span>
       </div>
-      <SearchInput value={q} onChange={setQ} placeholder="Search chats or people" autoFocus />
+      <SearchInput value={q} onChange={setQ} placeholder="Search chats or colleagues" autoFocus />
       <ul role="listbox" aria-multiselectable="true" aria-label="Chats" className="-mx-2 mt-2 flex flex-col">
         {chats.map((c) => (
           <Row

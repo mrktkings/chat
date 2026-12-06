@@ -3,7 +3,7 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { AlertTriangle, LogOut, RefreshCw, WifiOff } from 'lucide-react';
 import { APP_NAME, IS_CONFIGURED } from './lib/config';
 import { appIsVisible } from './lib/utils';
-import { registerNavigator, setAppBadge } from './lib/notify';
+import { registerNavigator, setUnreadIndicator, startNotifications, syncPush } from './lib/notify';
 import { loadMyProfile, signOut, useAuth } from './stores/auth';
 import { loadTeam } from './stores/team';
 import { loadConversations, markRead, totalUnread, useChat } from './stores/chat';
@@ -16,12 +16,13 @@ import { ConfirmHost } from './components/ui/Confirm';
 import { BottomNav, SideNav } from './components/Nav';
 import { LogoMark } from './components/Logo';
 import { WelcomeModal } from './components/WelcomeModal';
+import { MessageBanners } from './components/MessageBanners';
 import { LightboxHost } from './components/Lightbox';
 import AuthPage from './pages/AuthPage';
 import ChatsPage from './pages/ChatsPage';
 import FeedPage from './pages/FeedPage';
 import HomePage from './pages/HomePage';
-import PeoplePage from './pages/PeoplePage';
+import ColleaguesPage from './pages/ColleaguesPage';
 import ProfilePage from './pages/ProfilePage';
 import SettingsPage from './pages/SettingsPage';
 
@@ -33,11 +34,15 @@ export default function App() {
 
   useEffect(() => {
     registerNavigator((url) => navigate(url));
+    // from the service worker (public/sw.js): a notification was clicked, or the browser renewed push
     const onMessage = (e: MessageEvent) => {
-      const data = e.data as { type?: string; url?: string } | null;
+      const data = e.data as { type?: string; url?: string; conv?: string } | null;
       if (data?.type === 'fc-open' && typeof data.url === 'string') navigate(data.url);
+      else if (data?.type === 'fc-read' && typeof data.conv === 'string' && useAuth.getState().profile) markRead(data.conv);
+      else if (data?.type === 'fc-push-resync' && useAuth.getState().profile) void syncPush();
     };
     navigator.serviceWorker?.addEventListener('message', onMessage);
+    navigator.serviceWorker?.startMessages?.();
     return () => navigator.serviceWorker?.removeEventListener('message', onMessage);
   }, [navigate]);
 
@@ -70,12 +75,12 @@ function Shell() {
     void loadConversations();
     void loadBlocks();
     void startRealtime();
+    startNotifications();
   }, [meId]);
 
-  useEffect(() => {
-    document.title = unread > 0 ? `(${unread}) ${APP_NAME}` : APP_NAME;
-    setAppBadge(unread);
-  }, [unread]);
+  // tab title, tab icon dot and app icon badge
+  useEffect(() => setUnreadIndicator(unread), [unread]);
+  useEffect(() => () => setUnreadIndicator(0), []);
 
   useEffect(() => {
     const onFocus = () => {
@@ -103,7 +108,8 @@ function Shell() {
             <Route path="/chats" element={<ChatsPage />} />
             <Route path="/chats/:conversationId" element={<ChatsPage />} />
             <Route path="/feed" element={<FeedPage />} />
-            <Route path="/people" element={<PeoplePage />} />
+            <Route path="/colleagues" element={<ColleaguesPage />} />
+            <Route path="/people" element={<Navigate to="/colleagues" replace />} />
             <Route path="/u/:userId" element={<ProfilePage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/home" replace />} />
@@ -112,6 +118,7 @@ function Shell() {
         {!inConversation && <BottomNav />}
       </div>
       <WelcomeModal />
+      <MessageBanners />
     </div>
   );
 }

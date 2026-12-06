@@ -73,7 +73,7 @@ export function SignedImage({
 function VideoThumb({ bucket, item, className }: { bucket: Bucket; item: MediaLike; className?: string }) {
   const videoUrl = useSignedUrl(bucket, item.poster ? null : item.path);
   return (
-    <span className={cn('relative block overflow-hidden bg-[#0b1213]', className)}>
+    <span className={cn('relative block overflow-hidden bg-[#111111]', className)}>
       {item.poster ? (
         <SignedImage bucket={bucket} path={item.poster} className="size-full" />
       ) : videoUrl ? (
@@ -97,7 +97,7 @@ function InlineVideo({ bucket, item, className, style }: { bucket: Bucket; item:
   const url = useSignedUrl(bucket, item.path);
   const poster = useSignedUrl(bucket, item.poster ?? null);
   return (
-    <span className={cn('relative block overflow-hidden bg-[#0b1213]', className)} style={style}>
+    <span className={cn('relative block overflow-hidden bg-[#111111]', className)} style={style}>
       {url ? (
         <video src={url} poster={poster ?? undefined} controls preload="metadata" playsInline className="size-full object-contain" />
       ) : (
@@ -299,7 +299,7 @@ export function AudioPlayer({ bucket, path, duration, mine }: { bucket: Bucket; 
         aria-label={playing ? 'Pause voice message' : 'Play voice message'}
         className={cn(
           'grid size-10 shrink-0 place-items-center rounded-full transition-colors disabled:opacity-50',
-          mine ? 'bg-white/20 text-white hover:bg-white/30' : 'bg-brand text-on-brand hover:bg-brand-strong',
+          mine ? 'bg-on-brand/15 text-on-brand hover:bg-on-brand/25' : 'bg-brand text-on-brand hover:bg-brand-strong',
         )}
       >
         {playing ? <Pause className="size-5 fill-current" aria-hidden="true" /> : <Play className="ml-0.5 size-5 fill-current" aria-hidden="true" />}
@@ -313,11 +313,11 @@ export function AudioPlayer({ bucket, path, duration, mine }: { bucket: Bucket; 
           aria-valuenow={Math.round(time)}
           tabIndex={-1}
           onClick={seek}
-          className={cn('relative h-1.5 cursor-pointer rounded-full', mine ? 'bg-white/30' : 'bg-surface-3')}
+          className={cn('relative h-1.5 cursor-pointer rounded-full', mine ? 'bg-on-brand/25' : 'bg-surface-3')}
         >
-          <span className={cn('absolute inset-y-0 left-0 rounded-full', mine ? 'bg-white' : 'bg-brand-text')} style={{ width: `${pct}%` }} />
+          <span className={cn('absolute inset-y-0 left-0 rounded-full', mine ? 'bg-on-brand' : 'bg-brand-text')} style={{ width: `${pct}%` }} />
         </div>
-        <p className={cn('mt-1.5 text-xs tabular-nums', mine ? 'text-white/80' : 'text-ink-3')}>{formatDuration(playing || time ? time : total)}</p>
+        <p className={cn('mt-1.5 text-xs tabular-nums', mine ? 'text-on-brand/65' : 'text-ink-3')}>{formatDuration(playing || time ? time : total)}</p>
       </div>
     </div>
   );
@@ -382,16 +382,16 @@ export function FileCard({
   };
 
   return (
-    <div className={cn('flex w-[min(300px,70vw)] items-center gap-3 rounded-xl p-2.5', mine ? 'bg-black/15' : 'bg-surface-2', className)}>
+    <div className={cn('flex w-[min(300px,70vw)] items-center gap-3 rounded-xl p-2.5', mine ? 'bg-on-brand/10' : 'bg-surface-2', className)}>
       <button type="button" onClick={open} className="flex min-w-0 flex-1 items-center gap-3 text-left" title={name}>
         <span
-          className={cn('grid size-11 shrink-0 place-items-center rounded-xl', mine ? 'bg-white/20 text-white' : 'bg-brand-soft text-brand-text')}
+          className={cn('grid size-11 shrink-0 place-items-center rounded-xl', mine ? 'bg-on-brand/15 text-on-brand' : 'bg-brand-soft text-brand-text')}
         >
           <Icon className="size-5" aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className={cn('block truncate text-sm font-semibold', mine ? 'text-white' : 'text-ink')}>{middleTruncate(name, 34)}</span>
-          <span className={cn('block text-xs', mine ? 'text-white/75' : 'text-ink-3')}>
+          <span className={cn('block truncate text-sm font-semibold', mine ? 'text-on-brand' : 'text-ink')}>{middleTruncate(name, 34)}</span>
+          <span className={cn('block text-xs', mine ? 'text-on-brand/65' : 'text-ink-3')}>
             {formatBytes(size)}
             {ext ? ` · ${ext}` : ''}
           </span>
@@ -404,7 +404,7 @@ export function FileCard({
         title="Download"
         className={cn(
           'grid size-10 shrink-0 place-items-center rounded-full transition-colors',
-          mine ? 'text-white hover:bg-white/20' : 'text-ink-2 hover:bg-surface-3',
+          mine ? 'text-on-brand hover:bg-on-brand/15' : 'text-ink-2 hover:bg-surface-3',
         )}
       >
         <Download className="size-5" aria-hidden="true" />

@@ -15,7 +15,7 @@ import { Modal } from '../ui/Modal';
 
 export const VISIBILITY: Record<Visibility, { label: string; icon: LucideIcon; hint: string }> = {
   everyone: { label: 'Everyone', icon: Globe, hint: 'Everyone in your team can see this post' },
-  selected: { label: 'Selected', icon: Users, hint: 'Only the people you choose can see this post' },
+  selected: { label: 'Selected', icon: Users, hint: 'Only the colleagues you choose can see this post' },
   private: { label: 'Only me', icon: Lock, hint: 'Only you can see this post' },
 };
 
@@ -239,7 +239,7 @@ export function PostComposer({
     >
       {step === 'audience' ? (
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-ink-2">Only these people (and you) will see the post.</p>
+          <p className="text-sm text-ink-2">Only these colleagues (and you) will see the post.</p>
           <SelectedChips ids={audience} onRemove={(id) => setAudience((a) => a.filter((x) => x !== id))} />
           <PeoplePicker
             mode="multi"
@@ -267,7 +267,7 @@ export function PostComposer({
               <p className="truncate text-[15px] font-semibold text-ink">{me?.full_name}</p>
               <p className="flex items-center gap-1 text-[13px] text-ink-3">
                 <vis.icon className="size-3.5" aria-hidden="true" />
-                {visibility === 'selected' ? (audience.length ? plural(audience.length, 'person', 'people') : 'Choose people') : vis.label}
+                {visibility === 'selected' ? (audience.length ? plural(audience.length, 'person', 'people') : 'Choose colleagues') : vis.label}
               </p>
             </div>
           </div>
@@ -303,7 +303,7 @@ export function PostComposer({
                   ) : f.posterUrl ? (
                     <img src={f.posterUrl} alt={f.name} className="size-full object-cover" />
                   ) : (
-                    <span className="grid size-full place-items-center bg-[#0b1213] text-white/80">
+                    <span className="grid size-full place-items-center bg-[#111111] text-white/80">
                       <Play className="size-7" aria-hidden="true" />
                     </span>
                   )}
@@ -342,7 +342,7 @@ export function PostComposer({
                 onClick={() => fileRef.current?.click()}
                 disabled={busy || files.length + preparing >= LIMITS.mediaPerPost}
               >
-                <ImagePlus className="size-4" aria-hidden="true" /> Photo / video
+                <ImagePlus className="size-4 text-emerald-500" aria-hidden="true" /> Photo / video
               </Button>
               <input
                 ref={fileRef}
@@ -378,7 +378,7 @@ export function PostComposer({
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <SelectedChips ids={audience} onRemove={(id) => setAudience((a) => a.filter((x) => x !== id))} />
                 <Button variant="ghost" size="sm" onClick={() => setStep('audience')}>
-                  <Users className="size-4" aria-hidden="true" /> {audience.length ? 'Edit people' : 'Choose people'}
+                  <Users className="size-4" aria-hidden="true" /> {audience.length ? 'Edit colleagues' : 'Choose colleagues'}
                 </Button>
               </div>
             )}

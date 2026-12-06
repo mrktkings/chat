@@ -259,8 +259,45 @@ export function avatarUrl(path: string | null | undefined): string | null {
 /* Signed URLs for private files, batched + cached                     */
 /* ------------------------------------------------------------------ */
 
-const TTL_SECONDS = 60 * 60 * 6;
+// Files are uploaded with a 1-year cache header, so the browser keeps them as long as the
+// link stays the same. Links therefore last a day and are saved on this device: reopening
+// the app reuses them and photos come straight from the browser cache instead of downloading again.
+const TTL_SECONDS = 60 * 60 * 24;
+const URLS_KEY = 'sayhlo-urls:v1';
+const KEEP_MS = 30 * 60_000; // don't reuse a saved link with less than this left
 const cache = new Map<string, { url: string; expires: number }>();
+
+function restoreUrls() {
+  try {
+    const raw = localStorage.getItem(URLS_KEY);
+    if (!raw) return;
+    const now = Date.now();
+    for (const [key, url, expires] of JSON.parse(raw) as Array<[string, string, number]>) {
+      if (typeof url === 'string' && expires - now > KEEP_MS) cache.set(key, { url, expires });
+    }
+  } catch {
+    /* storage blocked or corrupt: start empty */
+  }
+}
+restoreUrls();
+
+let saveUrlsTimer: ReturnType<typeof setTimeout> | null = null;
+function saveUrlsSoon() {
+  if (saveUrlsTimer) return;
+  saveUrlsTimer = setTimeout(() => {
+    saveUrlsTimer = null;
+    try {
+      const now = Date.now();
+      const rows = [...cache.entries()]
+        .filter(([, v]) => v.expires - now > KEEP_MS)
+        .slice(-2000)
+        .map(([k, v]) => [k, v.url, v.expires]);
+      localStorage.setItem(URLS_KEY, JSON.stringify(rows));
+    } catch {
+      /* full or blocked: the in-memory cache still works */
+    }
+  }, 1500);
+}
 const waiting = new Map<string, Array<(url: string | null) => void>>();
 let queue = new Map<Bucket, Set<string>>();
 let timer: ReturnType<typeof setTimeout> | null = null;
@@ -328,6 +365,7 @@ async function flush() {
       }
     }
   }
+  saveUrlsSoon();
 }
 
 /** React hook: signed URL for a private file (null while loading / if not allowed). */
@@ -384,4 +422,11 @@ export async function openObject(bucket: Bucket, path: string) {
 export function clearStorageCaches() {
   cache.clear();
   localPreviews.clear();
+  if (saveUrlsTimer) clearTimeout(saveUrlsTimer);
+  saveUrlsTimer = null;
+  try {
+    localStorage.removeItem(URLS_KEY);
+  } catch {
+    /* ignore */
+  }
 }

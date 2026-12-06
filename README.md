@@ -1,4 +1,4 @@
-# Free Chat
+# SayHlo
 
 A private team app: people create an account, then chat (one-to-one and groups), share files, and post photos and videos to a team feed.
 
@@ -11,12 +11,17 @@ A private team app: people create an account, then chat (one-to-one and groups),
 - **Status:** Active, Away or Do not disturb, plus a short custom status such as "In a meeting".
 - **Blocking:** stops direct messages both ways. Shared group chats aren't affected.
 - **Feed:** photo/video/text posts with *Everyone*, *Selected people* or *Only me* visibility, likes (double-tap a photo), comments, and announcements that admins pin to the top.
-- **People:** team directory with profiles, who is online and who joined recently.
+- **Colleagues:** team directory with profiles, who is online and who joined recently. The Chats list also shows a preview row of colleagues and keeps a **You** chat (message yourself) pinned at the top.
 - **Admin:** the first account is the admin. Admins can make other admins, deactivate or reactivate accounts, and pin feed posts.
 - **Look:** purple-and-black theme (with a light theme option) and animated illustrations. They are drawn in code, so there are no image or video files to host.
-- **Installable** on phones and desktops (PWA), with desktop notifications.
+- **Installable** on phones and desktops (PWA).
+- **Notifications:**
+  - desktop and phone alerts for new messages, even when the app is closed (Web Push);
+  - one notification per chat that adds new lines ("Ana · 3 new messages"), with the sender's photo and a *Mark as read* button;
+  - alerts disappear once the chat is read, and muted chats and *Do not disturb* stay silent;
+  - inside the app: a pop-up banner for messages in other chats, a sound, a dot on the tab icon and a flashing tab title.
 
-Stack: React + Vite + Tailwind, Supabase (Auth, Postgres, Storage, Realtime, one Edge Function), hosted on Cloudflare Pages.
+Stack: React + Vite + Tailwind, Supabase (Auth, Postgres, Storage, Realtime, two Edge Functions), hosted on Cloudflare Pages.
 
 ---
 
@@ -29,7 +34,7 @@ Nothing is added to the `public` schema. Everything this app creates is in its o
 | Tables and functions | the `freechat` schema (`freechat.profiles`, `freechat.messages`, …) |
 | Storage buckets | `fc-avatars` (public), `fc-chat` (private), `fc-feed` (private) |
 | Storage policies (on `storage.objects`) | `fc_…` |
-| Edge Function | `fc-signup` |
+| Edge Functions | `fc-signup`, `fc-push` |
 
 The schema name is set in [src/lib/config.ts](src/lib/config.ts) (`DB_SCHEMA`), [supabase/functions/fc-signup/index.ts](supabase/functions/fc-signup/index.ts) and [supabase/schema.sql](supabase/schema.sql). To use a different name, change all three.
 
@@ -70,6 +75,24 @@ Optional secrets (Dashboard → Edge Functions → Secrets):
 | `FC_ALLOWED_ORIGIN` | Your app's address, e.g. `https://chat.yourcompany.com`. Default `*`. |
 | `FC_SERVICE_ROLE_KEY` | Only if your project has the legacy API keys turned off: put the `sb_secret_…` key here. |
 
+### 2b. Turn on push notifications (optional, recommended)
+
+Without this, notifications only appear while the app is open in a tab. With it, they also arrive when it's closed.
+
+1. Make a key pair: `node scripts/vapid-keys.mjs`.
+2. Put `VITE_VAPID_PUBLIC_KEY` in `.env` and `.env.production`. It's public, so it's fine to commit.
+3. Put `FC_VAPID_PUBLIC_KEY` and `FC_VAPID_PRIVATE_KEY` in `supabase/functions/.env`. That file is git-ignored; never commit the private key. Optionally add `FC_VAPID_SUBJECT=mailto:you@yourcompany.com`.
+4. Upload the secrets and deploy the function:
+
+```bash
+npx supabase secrets set --env-file supabase/functions/.env --project-ref <your-project-ref>
+npx supabase functions deploy fc-push --no-verify-jwt --project-ref <your-project-ref>
+```
+
+`fc-push` checks the caller's login itself, so `--no-verify-jwt` is correct here too. Re-run `schema.sql` if your database is older than this feature: it adds `freechat.push_subscriptions` and the functions push uses.
+
+People turn notifications on from the card at the top of Chats, or in Settings → Notifications. There they can also hide message text, turn off in-app pop-ups and sounds, and send a test notification.
+
 ### 3. Point the app at your project
 
 ```bash
@@ -81,7 +104,7 @@ Fill in the values from Dashboard → Project Settings → API:
 ```
 VITE_SUPABASE_URL=https://<ref>.supabase.co
 VITE_SUPABASE_ANON_KEY=<anon / publishable key>
-VITE_APP_NAME=Free Chat
+VITE_APP_NAME=SayHlo
 ```
 
 Only the public anon/publishable key goes here. **Never put the service_role / secret key in `.env`** — it would be visible to anyone using the app.
@@ -120,7 +143,7 @@ Push this folder to a GitHub/GitLab repo, then in Cloudflare → Workers & Pages
 | Framework preset | None (or Vite) |
 | Build command | `npm run build` |
 | Build output directory | `dist` |
-| Environment variables | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_APP_NAME`, and `NODE_VERSION` = `20` |
+| Environment variables | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_APP_NAME`, `VITE_VAPID_PUBLIC_KEY` (push notifications), and `NODE_VERSION` = `20` |
 
 The `VITE_…` values are built into the app, so after changing them, redeploy.
 
@@ -186,6 +209,8 @@ The limits are in [src/lib/config.ts](src/lib/config.ts). The bucket limits in `
 | "You can't message … right now" | One of you blocked the other, or they declined your message request. |
 | New accounts are public even when *Private* was chosen | `fc-signup` is from an older version. Redeploy it (step 2). |
 | Errors such as "column … does not exist" or "Could not find the function freechat.…" | The database is from an older version. Re-run `schema.sql`. |
+| No notifications at all | Settings → Notifications → *Send a test*. If nothing appears, the browser is blocked from showing notifications in the computer's settings (Windows: Settings → System → Notifications; Mac: System Settings → Notifications), or Focus / Do not disturb is on. |
+| Notifications only while the app is open | Settings shows "On while SayHlo is open". Either `VITE_VAPID_PUBLIC_KEY` is missing from the build, or `fc-push` isn't deployed or has no `FC_VAPID_*` secrets (step 2b). In Brave, also turn on *Use Google services for push messaging*. On iPhone, push only works after *Add to Home Screen*. |
 | Forgot a password | Usernames have no email, so there is no reset email. Set a new one in the SQL Editor (see below), then the person can change it in Settings → Change password. |
 
 Set a new password for someone (replace both values):
@@ -203,7 +228,9 @@ update auth.users
 ```
 supabase/schema.sql              "freechat" schema, storage buckets, policies (run once, re-runnable)
 supabase/functions/fc-signup     sign-up endpoint (Edge Function)
-src/pages                        Auth, Chats, Feed, People, Profile, Settings
+supabase/functions/fc-push       push notifications for new messages (Edge Function)
+scripts/vapid-keys.mjs           makes the key pair for push notifications
+src/pages                        Auth, Chats, Feed, Colleagues, Profile, Settings
 src/components                   chat, feed and shared UI pieces
 src/stores                       app state (auth, chats, feed, team, realtime)
 src/lib                          Supabase client, media helpers, config

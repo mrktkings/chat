@@ -32,7 +32,7 @@ export function SearchInput({
         aria-label={label ?? placeholder}
         autoFocus={autoFocus}
         data-autofocus={autoFocus || undefined}
-        className="h-11 w-full rounded-xl border border-transparent bg-surface-2 pl-10 pr-10 text-base text-ink placeholder:text-ink-3 outline-none transition focus:border-brand-text focus:bg-surface md:text-[15px] [&::-webkit-search-cancel-button]:hidden"
+        className="h-10 w-full rounded-xl border border-transparent bg-surface-2 pl-10 pr-10 text-base text-ink placeholder:text-ink-3 outline-none transition-[border-color,background-color] focus:border-brand-text focus:bg-surface md:text-[15px] [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
         <button
@@ -83,7 +83,7 @@ export function PeoplePicker({
   return (
     <div className={cn('flex min-h-0 flex-col', className)}>
       <SearchInput value={q} onChange={setQ} placeholder="Search by name, role or company" autoFocus={autoFocus} />
-      <ul role="listbox" aria-multiselectable={mode === 'multi'} aria-label="People" className="-mx-2 mt-2 flex flex-col">
+      <ul role="listbox" aria-multiselectable={mode === 'multi'} aria-label="Colleagues" className="-mx-2 mt-2 flex flex-col">
         {list.map((p) => {
           const isSelected = selected.includes(p.id);
           return (
@@ -149,7 +149,7 @@ export function SelectedChips({ ids, onRemove }: { ids: string[]; onRemove: (id:
               type="button"
               onClick={() => onRemove(id)}
               aria-label={`Remove ${p?.full_name ?? ''}`}
-              className="grid size-6 place-items-center rounded-full hover:bg-black/10"
+              className="grid size-6 place-items-center rounded-full hover:bg-ink/10"
             >
               <X className="size-3.5" aria-hidden="true" />
             </button>

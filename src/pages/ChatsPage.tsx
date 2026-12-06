@@ -14,11 +14,15 @@ export default function ChatsPage() {
     <div className="flex h-full min-h-0">
       <aside
         aria-label="Chats"
-        className={cn('h-full w-full shrink-0 border-line bg-surface lg:block lg:w-[360px] lg:border-r', conversationId ? 'hidden' : 'block')}
+        className={cn(
+          // phones: the list or the open chat; tablets and up: both side by side
+          'h-full w-full shrink-0 border-line bg-surface md:block md:w-[300px] md:border-r lg:w-[340px] xl:w-[360px]',
+          conversationId ? 'hidden' : 'block',
+        )}
       >
         <ChatList activeId={conversationId} />
       </aside>
-      <section className={cn('h-full min-w-0 flex-1', conversationId ? 'flex' : 'hidden lg:flex')} aria-label="Conversation">
+      <section className={cn('h-full min-w-0 flex-1', conversationId ? 'flex' : 'hidden md:flex')} aria-label="Conversation">
         {conversationId ? <ConversationView key={conversationId} convId={conversationId} /> : <NoChatSelected />}
       </section>
     </div>
@@ -31,8 +35,8 @@ function NoChatSelected() {
     <div className="flex h-full w-full flex-col items-center justify-center gap-4 bg-chat px-6 text-center">
       <ChatsArt />
       <div>
-        <h2 className="text-lg font-semibold text-ink">No chat selected</h2>
-        <p className="mt-1 max-w-sm text-sm text-ink-3">Pick a conversation from the list, or start a new one.</p>
+        <h2 className="text-lg font-semibold text-ink">Your messages</h2>
+        <p className="mt-1 max-w-xs text-sm text-ink-3">Pick a conversation from the list, or start a new one.</p>
       </div>
       <Button variant="secondary" onClick={() => setOpen(true)}>
         <MessageCirclePlus className="size-4" aria-hidden="true" /> New chat

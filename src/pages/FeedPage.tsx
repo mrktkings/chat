@@ -75,11 +75,11 @@ export default function FeedPage() {
               </div>
               <div className="mt-3 flex gap-1 border-t border-line pt-2">
                 <Button variant="ghost" size="sm" className="flex-1 text-ink-2" onClick={() => quickInput.current?.click()}>
-                  <ImagePlus className="size-4" aria-hidden="true" />
+                  <ImagePlus className="size-4 text-emerald-500" aria-hidden="true" />
                   Photo / video
                 </Button>
                 <Button variant="ghost" size="sm" className="flex-1 text-ink-2" onClick={() => openComposer()}>
-                  <PenLine className="size-4" aria-hidden="true" />
+                  <PenLine className="size-4 text-sky-500" aria-hidden="true" />
                   Write a post
                 </Button>
               </div>

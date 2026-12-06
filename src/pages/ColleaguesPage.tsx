@@ -17,7 +17,7 @@ type Filter = 'all' | 'online' | 'new';
 
 const NEW_DAYS = 30;
 
-export default function PeoplePage() {
+export default function ColleaguesPage() {
   const profiles = useTeam((s) => s.profiles);
   const online = useTeam((s) => s.online);
   const loaded = useTeam((s) => s.loaded);
@@ -48,20 +48,20 @@ export default function PeoplePage() {
       <header className="shrink-0 border-b border-line bg-surface pt-safe">
         <div className="mx-auto max-w-3xl px-4 pb-3 pt-4">
           <div className="flex items-baseline justify-between gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-ink">People</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-ink">Colleagues</h1>
             {loaded && (
               <p className="text-sm text-ink-3">
-                {plural(all.length, 'member')}
+                {plural(all.length, 'colleague')}
                 {onlineCount > 0 && <> · {onlineCount} online</>}
               </p>
             )}
           </div>
           <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
             <SearchInput value={q} onChange={setQ} placeholder="Search by name, role or company" className="sm:max-w-sm sm:flex-1" />
-            <div className="flex gap-1.5" role="tablist" aria-label="Filter people">
+            <div className="flex gap-1.5" role="tablist" aria-label="Filter colleagues">
               {(
                 [
-                  ['all', 'Everyone'],
+                  ['all', 'All'],
                   ['online', 'Online now'],
                   ['new', 'New'],
                 ] as const
@@ -102,12 +102,12 @@ export default function PeoplePage() {
           ) : list.length === 0 ? (
             <EmptyState
               art={<PeopleArt />}
-              title={q ? 'No one matches your search' : filter === 'online' ? 'Nobody else is online right now' : 'No one here yet'}
+              title={q ? 'No colleague matches your search' : filter === 'online' ? 'No colleagues are online right now' : 'No colleagues here yet'}
               body={
                 q
                   ? 'Try a different name, role or company.'
                   : filter === 'all'
-                    ? 'Share the app link so your team can create their accounts.'
+                    ? 'Share the app link so your colleagues can create their accounts.'
                     : undefined
               }
             />

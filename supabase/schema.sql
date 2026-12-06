@@ -1,5 +1,5 @@
 -- =====================================================================
---  Free Chat — database schema for Supabase
+--  SayHlo — database schema for Supabase
 --
 --  * Safe for a SHARED Supabase project: every table and function lives
 --    in its own schema, "freechat", so nothing is added to "public".
@@ -192,6 +192,27 @@ create table if not exists freechat.blocks (
 );
 create index if not exists fc_blocks_blocked_idx on freechat.blocks (blocked_id);
 
+-- browsers that asked for push notifications (alerts while the app is closed).
+-- Only reachable through the functions below and the fc-push Edge Function.
+create table if not exists freechat.push_subscriptions (
+  endpoint     text primary key,
+  user_id      uuid not null references freechat.profiles (id) on delete cascade,
+  p256dh       text not null,
+  auth         text not null,
+  show_preview boolean not null default true,
+  user_agent   text,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create index if not exists fc_push_subscriptions_user_idx on freechat.push_subscriptions (user_id);
+
+-- messages already announced by push, so a retry never alerts twice (kept for a day)
+create table if not exists freechat.push_log (
+  message_id uuid primary key,
+  created_at timestamptz not null default now()
+);
+create index if not exists fc_push_log_created_idx on freechat.push_log (created_at);
+
 -- ---------------------------------------------------------------------
 -- 1b. Columns added in later versions (safe on new and existing installs)
 -- ---------------------------------------------------------------------
@@ -207,6 +228,13 @@ alter table freechat.profiles add column if not exists status_text text;
 -- declined = (direct chats only) the request was declined
 alter table freechat.conversation_members add column if not exists state text not null default 'active';
 alter table freechat.conversation_members add column if not exists invited_by uuid references freechat.profiles (id) on delete set null;
+
+-- delivery receipts: the newest message this person's app has received (double grey tick);
+-- last_read_at is the newest one they have seen (blue ticks)
+alter table freechat.conversation_members add column if not exists last_delivered_at timestamptz;
+update freechat.conversation_members set last_delivered_at = last_read_at where last_delivered_at is null;
+alter table freechat.conversation_members alter column last_delivered_at set default now();
+alter table freechat.conversation_members alter column last_delivered_at set not null;
 
 -- one pinned message per chat
 alter table freechat.conversations add column if not exists pinned_message_id uuid;
@@ -430,10 +458,11 @@ begin
    where id = new.conversation_id;
   if new.sender_id is not null then
     update freechat.conversation_members
-       set last_read_at = new.created_at
+       set last_read_at = greatest(last_read_at, new.created_at),
+           last_delivered_at = greatest(last_delivered_at, new.created_at)
      where conversation_id = new.conversation_id
        and user_id = new.sender_id
-       and last_read_at < new.created_at;
+       and (last_read_at < new.created_at or last_delivered_at < new.created_at);
   end if;
   return null;
 end $$;
@@ -540,7 +569,8 @@ returns table (
   unread_count integer, member_ids uuid[],
   my_state text, invited_by uuid, pending_ids uuid[], peer_state text,
   can_send boolean, blocked_by_me boolean,
-  pinned_message_id uuid, pinned_by uuid, pinned_at timestamptz, block_changed_at timestamptz
+  pinned_message_id uuid, pinned_by uuid, pinned_at timestamptz, block_changed_at timestamptz,
+  last_delivered_at timestamptz
 )
 language sql stable security definer set search_path = freechat as $$
   select c.id, c.type, c.title, c.description, c.avatar_path, c.created_by,
@@ -573,7 +603,8 @@ language sql stable security definer set search_path = freechat as $$
              join freechat.blocks b on b.blocker_id = me.user_id and b.blocked_id = o.user_id
             where o.conversation_id = c.id and o.user_id <> me.user_id)
          else false end,
-         c.pinned_message_id, c.pinned_by, c.pinned_at, c.block_changed_at
+         c.pinned_message_id, c.pinned_by, c.pinned_at, c.block_changed_at,
+         me.last_delivered_at
     from freechat.conversation_members me
     join freechat.conversations c on c.id = me.conversation_id
    where me.user_id = auth.uid()
@@ -591,8 +622,26 @@ begin
   if v_ts is null then return; end if;
   -- people looking at a message request don't send read receipts until they accept
   update freechat.conversation_members
-     set last_read_at = v_ts
+     set last_read_at = v_ts,
+         last_delivered_at = greatest(last_delivered_at, v_ts)
    where conversation_id = p_conv and user_id = auth.uid() and state = 'active' and last_read_at < v_ts;
+end $$;
+
+-- "My app has received everything up to now" (double ticks for the senders). Called when a
+-- message arrives live and whenever the app loads the chat list, e.g. after being offline.
+-- p_conv = null marks every chat. Requests count too: their messages did reach this device.
+create or replace function freechat.mark_delivered(p_conv uuid default null)
+returns void language plpgsql security definer set search_path = freechat as $$
+begin
+  if not freechat.is_member() then return; end if;
+  update freechat.conversation_members m
+     set last_delivered_at = c.last_message_at
+    from freechat.conversations c
+   where c.id = m.conversation_id
+     and m.user_id = auth.uid()
+     and m.state <> 'declined'
+     and (p_conv is null or m.conversation_id = p_conv)
+     and m.last_delivered_at < c.last_message_at;
 end $$;
 
 -- Opens (or starts) the direct chat with someone. Messaging a PRIVATE account starts
@@ -657,7 +706,8 @@ begin
     select max(created_at) into v_ts from freechat.messages where conversation_id = p_conv;
     update freechat.conversation_members
        set state = 'active',
-           last_read_at = greatest(last_read_at, coalesce(v_ts, now()))
+           last_read_at = greatest(last_read_at, coalesce(v_ts, now())),
+           last_delivered_at = greatest(last_delivered_at, coalesce(v_ts, now()))
      where conversation_id = p_conv and user_id = v_me;
     if v_type = 'group' then
       insert into freechat.messages (conversation_id, sender_id, kind, body)
@@ -1032,6 +1082,96 @@ begin
   if not found then raise exception 'User not found'; end if;
 end $$;
 
+-- Push notifications: this browser wants alerts for the signed-in person. A browser has
+-- one endpoint, so signing in as someone else on it moves the endpoint to them.
+create or replace function freechat.save_push_subscription(
+  p_endpoint text, p_p256dh text, p_auth text, p_show_preview boolean default true, p_user_agent text default null)
+returns void language plpgsql security definer set search_path = freechat as $$
+declare
+  v_me uuid := auth.uid();
+begin
+  if v_me is null or not freechat.is_member() then raise exception 'Not allowed'; end if;
+  if p_endpoint is null or p_endpoint !~ '^https://' or char_length(p_endpoint) > 1000
+     or coalesce(char_length(p_p256dh), 0) not between 80 and 120
+     or coalesce(char_length(p_auth), 0) not between 16 and 40 then
+    raise exception 'Invalid push subscription';
+  end if;
+  insert into freechat.push_subscriptions (endpoint, user_id, p256dh, auth, show_preview, user_agent)
+  values (p_endpoint, v_me, p_p256dh, p_auth, coalesce(p_show_preview, true), left(p_user_agent, 300))
+  on conflict (endpoint) do update
+     set user_id = excluded.user_id,
+         p256dh = excluded.p256dh,
+         auth = excluded.auth,
+         show_preview = excluded.show_preview,
+         user_agent = excluded.user_agent,
+         updated_at = now();
+  -- keep the 10 most recently used browsers per person
+  delete from freechat.push_subscriptions s
+   where s.user_id = v_me
+     and s.endpoint not in (
+       select s2.endpoint from freechat.push_subscriptions s2
+        where s2.user_id = v_me order by s2.updated_at desc limit 10);
+end $$;
+
+create or replace function freechat.delete_push_subscription(p_endpoint text)
+returns void language sql security definer set search_path = freechat as $$
+  delete from freechat.push_subscriptions where endpoint = p_endpoint and user_id = auth.uid();
+$$;
+
+-- Who gets a push for a new message, and where to send it. Only the fc-push Edge Function
+-- (service role) may call this. Each message is announced once, only within 10 minutes of
+-- being sent, and never to people who muted the chat, are on Do not disturb, blocked the
+-- sender, or already read it. Pending members only hear about direct message requests.
+create or replace function freechat.push_targets(p_message uuid, p_sender uuid)
+returns table (endpoint text, p256dh text, auth text, show_preview boolean, user_id uuid, request boolean, unread integer)
+language plpgsql security definer set search_path = freechat as $$
+#variable_conflict use_column
+declare
+  v_msg freechat.messages;
+begin
+  select * into v_msg from freechat.messages m where m.id = p_message;
+  if not found
+     or v_msg.sender_id is distinct from p_sender
+     or v_msg.kind <> 'text'
+     or v_msg.deleted_at is not null
+     or v_msg.created_at < now() - interval '10 minutes' then
+    return;
+  end if;
+
+  insert into freechat.push_log (message_id) values (p_message) on conflict do nothing;
+  if not found then return; end if;
+  delete from freechat.push_log l where l.created_at < now() - interval '1 day';
+
+  return query
+  with targets as (
+    select cm.user_id as uid, cm.state = 'pending' as is_request
+      from freechat.conversation_members cm
+      join freechat.profiles p on p.id = cm.user_id
+      join freechat.conversations c on c.id = cm.conversation_id
+     where cm.conversation_id = v_msg.conversation_id
+       and cm.user_id <> p_sender
+       and p.active
+       and p.presence <> 'dnd'
+       and not cm.muted
+       and cm.last_read_at < v_msg.created_at
+       and (cm.state = 'active' or (cm.state = 'pending' and c.type = 'direct'))
+       and not freechat.is_blocked_between(p_sender, cm.user_id)
+       and exists (select 1 from freechat.push_subscriptions s where s.user_id = cm.user_id)
+  )
+  select s.endpoint, s.p256dh, s.auth, s.show_preview, t.uid, t.is_request,
+         (select count(*)::int
+            from freechat.conversation_members me
+            join freechat.messages m on m.conversation_id = me.conversation_id
+           where me.user_id = t.uid
+             and me.state = 'active'
+             and m.created_at > me.last_read_at
+             and m.sender_id is distinct from me.user_id
+             and m.kind = 'text'
+             and m.deleted_at is null)
+    from targets t
+    join freechat.push_subscriptions s on s.user_id = t.uid;
+end $$;
+
 -- ---------------------------------------------------------------------
 -- 5. Privileges (explicit, so it works even if the project does not
 --    auto-expose new tables)
@@ -1042,13 +1182,13 @@ grant usage on schema freechat to authenticated, service_role;
 revoke all on table
   freechat.profiles, freechat.conversations, freechat.conversation_members, freechat.messages,
   freechat.posts, freechat.post_audience, freechat.post_likes, freechat.post_comments,
-  freechat.blocks
+  freechat.blocks, freechat.push_subscriptions, freechat.push_log
 from anon, authenticated;
 
 grant all on table
   freechat.profiles, freechat.conversations, freechat.conversation_members, freechat.messages,
   freechat.posts, freechat.post_audience, freechat.post_likes, freechat.post_comments,
-  freechat.blocks
+  freechat.blocks, freechat.push_subscriptions, freechat.push_log
 to service_role;
 
 grant select on freechat.profiles to authenticated;
@@ -1096,6 +1236,7 @@ begin
     'freechat.message_preview(text, jsonb, text)',
     'freechat.my_conversations()',
     'freechat.mark_read(uuid)',
+    'freechat.mark_delivered(uuid)',
     'freechat.get_or_create_direct(uuid)',
     'freechat.create_group(text, uuid[], text, text)',
     'freechat.update_group(uuid, text, text, text)',
@@ -1106,11 +1247,17 @@ begin
     'freechat.heartbeat()',
     'freechat.create_post(uuid, text, jsonb, text, uuid[])',
     'freechat.update_post(uuid, text, text, uuid[])',
-    'freechat.admin_set_member(uuid, boolean, boolean)'
+    'freechat.admin_set_member(uuid, boolean, boolean)',
+    'freechat.save_push_subscription(text, text, text, boolean, text)',
+    'freechat.delete_push_subscription(text)'
   ] loop
     execute format('revoke all on function %s from public, anon', f);
     execute format('grant execute on function %s to authenticated, service_role', f);
   end loop;
+
+  -- only the fc-push Edge Function may ask who to alert
+  revoke all on function freechat.push_targets(uuid, uuid) from public, anon, authenticated;
+  grant execute on function freechat.push_targets(uuid, uuid) to service_role;
 
   foreach f in array array[
     'freechat.profiles_before_insert()',
@@ -1139,6 +1286,9 @@ alter table freechat.post_audience enable row level security;
 alter table freechat.post_likes enable row level security;
 alter table freechat.post_comments enable row level security;
 alter table freechat.blocks enable row level security;
+-- no policies: only the functions above and the service role use these two
+alter table freechat.push_subscriptions enable row level security;
+alter table freechat.push_log enable row level security;
 
 -- blocks (you only ever see your own list)
 drop policy if exists fc_blocks_select on freechat.blocks;

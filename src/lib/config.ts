@@ -2,7 +2,7 @@ export const SUPABASE_URL = String(import.meta.env.VITE_SUPABASE_URL ?? '')
   .trim()
   .replace(/\/+$/, '');
 export const SUPABASE_ANON_KEY = String(import.meta.env.VITE_SUPABASE_ANON_KEY ?? '').trim();
-export const APP_NAME = String(import.meta.env.VITE_APP_NAME ?? '').trim() || 'Free Chat';
+export const APP_NAME = String(import.meta.env.VITE_APP_NAME ?? '').trim() || 'SayHlo';
 export const IS_CONFIGURED = SUPABASE_URL.startsWith('http') && SUPABASE_ANON_KEY.length > 20;
 
 /** Must match EMAIL_DOMAIN in supabase/functions/fc-signup/index.ts */
@@ -10,8 +10,13 @@ export const AUTH_EMAIL_DOMAIN = 'freechat.local';
 
 export const SIGNUP_FUNCTION = 'fc-signup';
 
+/** Edge Function that sends push notifications (alerts while the app is closed). */
+export const PUSH_FUNCTION = 'fc-push';
+/** Public VAPID key (scripts/vapid-keys.mjs). Without it, notifications only work while a tab is open. */
+export const VAPID_PUBLIC_KEY = String(import.meta.env.VITE_VAPID_PUBLIC_KEY ?? '').trim();
+
 /**
- * The Postgres schema that holds every Free Chat table and function, kept out of
+ * The Postgres schema that holds every SayHlo table and function, kept out of
  * "public" because the Supabase project is shared. Must match supabase/schema.sql and
  * supabase/functions/fc-signup/index.ts, and be listed under Exposed schemas in the
  * Supabase dashboard (Project Settings -> Data API).

@@ -29,6 +29,7 @@ import { myId } from '../../stores/auth';
 import {
   addGroupMembers,
   fetchSharedAttachments,
+  isSelfSpace,
   openDirectWith,
   removeGroupMember,
   setGroupRole,
@@ -196,11 +197,12 @@ function DirectHero({ conv }: { conv: Conversation }) {
 
 function GroupHero({ conv, title }: { conv: Conversation; title: string }) {
   const creator = useTeam((s) => (conv.created_by ? s.profiles[conv.created_by] : undefined));
+  const self = isSelfSpace(conv);
   return (
     <section className="flex flex-col items-center px-6 pb-6 pt-6 text-center">
-      <GroupAvatar conversation={conv} size={96} />
+      {self ? <UserAvatar userId={conv.member_ids[0]} size={96} showOnline={false} /> : <GroupAvatar conversation={conv} size={96} />}
       <h3 className="mt-3 break-words text-xl font-semibold text-ink">{title}</h3>
-      <p className="text-sm text-ink-3">Group · {plural(conv.member_ids.length, 'member')}</p>
+      <p className="text-sm text-ink-3">{self ? 'Message yourself · only you can see this' : `Group · ${plural(conv.member_ids.length, 'member')}`}</p>
       {conv.description && <p className="mt-3 max-w-xs whitespace-pre-wrap break-words text-sm text-ink-2">{conv.description}</p>}
       {creator && (
         <p className="mt-3 text-xs text-ink-3">
@@ -269,7 +271,7 @@ function MembersSection({ conv }: { conv: Conversation }) {
         </h4>
         {isAdmin && (
           <Button variant="ghost" size="sm" onClick={() => setAddOpen(true)}>
-            <UserPlus className="size-4" aria-hidden="true" /> Add people
+            <UserPlus className="size-4" aria-hidden="true" /> Add colleagues
           </Button>
         )}
       </div>
@@ -401,7 +403,7 @@ function AddMembersModal({ conv, open, onClose }: { conv: Conversation; open: bo
       );
       onClose();
     } catch (e) {
-      toastError(e, 'Could not add people');
+      toastError(e, 'Could not add colleagues');
       setBusy(false);
     }
   };
@@ -410,7 +412,7 @@ function AddMembersModal({ conv, open, onClose }: { conv: Conversation; open: bo
     <Modal
       open={open}
       onClose={onClose}
-      title="Add people"
+      title="Add colleagues"
       dismissible={!busy}
       footer={
         <Button onClick={() => void add()} disabled={selected.length === 0} loading={busy}>
@@ -681,7 +683,7 @@ function SharedContent({ convId }: { convId: string }) {
                   ) : a.poster ? (
                     <SignedImage bucket={BUCKETS.chat} path={a.poster} className="size-full" />
                   ) : (
-                    <span className="grid size-full place-items-center bg-[#0b1213] text-white/80">
+                    <span className="grid size-full place-items-center bg-[#111111] text-white/80">
                       <Video className="size-6" aria-hidden="true" />
                     </span>
                   )}

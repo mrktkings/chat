@@ -34,6 +34,8 @@ import { confirmDialog } from '../ui/Confirm';
 import { EmojiPicker } from './EmojiPicker';
 import { ForwardModal } from './ForwardModal';
 
+export type Receipt = 'sent' | 'delivered' | 'seen';
+
 export interface BubbleProps {
   msg: Message;
   mine: boolean;
@@ -42,7 +44,8 @@ export interface BubbleProps {
   first: boolean;
   /** last message of a run from the same sender */
   last: boolean;
-  seen: boolean;
+  /** my messages: sent (one tick), delivered (two), seen (two blue); undefined while it is being worked out */
+  receipt?: Receipt;
   highlighted: boolean;
   /** I can reply / react / pin here (not a request I haven't accepted, not blocked) */
   canAct: boolean;
@@ -85,11 +88,11 @@ function ReplyQuote({ id, convId, mine, onJumpTo }: { id: string; convId: string
       }}
       className={cn(
         'mb-1 block w-full min-w-40 rounded-lg border-l-[3px] px-2.5 py-1.5 text-left text-[13px]',
-        mine ? 'border-white/70 bg-black/15 text-white' : 'border-brand-text bg-surface-2 text-ink',
+        mine ? 'border-on-brand/60 bg-on-brand/10 text-on-brand' : 'border-brand-text bg-surface-2 text-ink',
       )}
     >
-      <span className={cn('block truncate font-semibold', mine ? 'text-white' : 'text-brand-text')}>{name ?? 'Message'}</span>
-      <span className={cn('line-clamp-2', mine ? 'text-white/85' : 'text-ink-2')}>{preview}</span>
+      <span className={cn('block truncate font-semibold', mine ? 'text-on-brand' : 'text-brand-text')}>{name ?? 'Message'}</span>
+      <span className={cn('line-clamp-2', mine ? 'text-on-brand/75' : 'text-ink-2')}>{preview}</span>
     </button>
   );
 }
@@ -151,7 +154,7 @@ function useLongPress(onLongPress: () => void) {
   };
 }
 
-function MessageBubbleImpl({ msg, mine, isGroup, first, last, seen, highlighted, canAct, pinned, onReply, onEdit, onJumpTo }: BubbleProps) {
+function MessageBubbleImpl({ msg, mine, isGroup, first, last, receipt, highlighted, canAct, pinned, onReply, onEdit, onJumpTo }: BubbleProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [forwardOpen, setForwardOpen] = useState(false);
   // only messages that arrive while the chat is open get the "pop in" animation
@@ -220,9 +223,15 @@ function MessageBubbleImpl({ msg, mine, isGroup, first, last, seen, highlighted,
     if (ok) void deleteMessage(msg);
   };
 
+  // Time and ticks sit on my bubble, on the plain chat background (emoji-only messages have no
+  // bubble), or over a photo. Ticks are monochrome: delivered ones are faded, seen ones are solid.
+  const tone: 'bubble' | 'plain' | 'photo' = mediaOnly ? 'photo' : mine && !emojiOnly ? 'bubble' : 'plain';
   const meta = (
     <span
-      className={cn('inline-flex items-center gap-1 whitespace-nowrap text-[11px] leading-none tabular-nums', mine ? 'text-white/80' : 'text-ink-3')}
+      className={cn(
+        'inline-flex items-center gap-1 whitespace-nowrap text-[11px] leading-none tabular-nums',
+        tone === 'photo' ? 'text-white/80' : tone === 'bubble' ? 'text-on-brand/60' : 'text-ink-3',
+      )}
     >
       {pinned && !deleted && <Pin className="size-3 rotate-45" aria-label="Pinned" />}
       {msg.edited_at && !deleted && <span>edited</span>}
@@ -232,11 +241,19 @@ function MessageBubbleImpl({ msg, mine, isGroup, first, last, seen, highlighted,
         (sending ? (
           <Clock3 className="size-3.5" aria-label="Sending" />
         ) : failed ? (
-          <AlertCircle className="size-3.5 text-[#fecaca]" aria-label="Not sent" />
-        ) : seen ? (
-          <CheckCheck className="size-4 text-[#a5f3fc]" aria-label="Seen" />
-        ) : (
+          <AlertCircle className="size-3.5 text-danger" aria-label="Not sent" />
+        ) : receipt === 'seen' ? (
+          <CheckCheck
+            className={cn('size-4', tone === 'photo' ? 'text-white' : tone === 'bubble' ? 'text-tick-seen' : 'text-tick-seen-plain')}
+            strokeWidth={2.75}
+            aria-label="Seen"
+          />
+        ) : receipt === 'delivered' ? (
+          <CheckCheck className="size-4" aria-label="Delivered" />
+        ) : receipt === 'sent' ? (
           <Check className="size-3.5" aria-label="Sent" />
+        ) : (
+          <span className="w-4" aria-hidden="true" />
         ))}
     </span>
   );
@@ -300,7 +317,7 @@ function MessageBubbleImpl({ msg, mine, isGroup, first, last, seen, highlighted,
                 ? 'px-1'
                 : cn(
                     bubbleShape,
-                    mine ? 'bg-brand text-on-brand' : 'bg-bubble-in text-ink',
+                    mine ? 'bg-brand-gradient text-on-brand' : 'bg-bubble-in text-ink shadow-bubble',
                     media.length || files.length || audios.length ? 'p-1' : 'px-3.5 py-2',
                     // photos/files set the width; a long caption wraps under them
                     (media.length > 0 || files.length > 0) && 'w-min',
@@ -310,7 +327,7 @@ function MessageBubbleImpl({ msg, mine, isGroup, first, last, seen, highlighted,
             )}
           >
             {deleted ? (
-              <span className={cn('flex items-center gap-1.5 py-0.5 text-[15px] italic', mine ? 'text-white/80' : 'text-ink-3')}>
+              <span className={cn('flex items-center gap-1.5 py-0.5 text-[15px] italic', mine ? 'text-on-brand/70' : 'text-ink-3')}>
                 <Ban className="size-4" aria-hidden="true" /> This message was deleted
                 <span className="ml-2 not-italic">{meta}</span>
               </span>
@@ -320,7 +337,7 @@ function MessageBubbleImpl({ msg, mine, isGroup, first, last, seen, highlighted,
                   <span
                     className={cn(
                       'flex items-center gap-1 text-[12px] font-medium italic',
-                      mine ? 'text-white/80' : 'text-ink-3',
+                      mine ? 'text-on-brand/70' : 'text-ink-3',
                       media.length || files.length || audios.length ? 'px-2 pb-1 pt-1' : '-mt-0.5 mb-0.5',
                     )}
                   >
@@ -336,7 +353,7 @@ function MessageBubbleImpl({ msg, mine, isGroup, first, last, seen, highlighted,
                   <div className="relative overflow-hidden rounded-2xl">
                     <MediaGrid bucket={BUCKETS.chat} items={media} variant="chat" />
                     {mediaOnly && (
-                      <span className="pointer-events-none absolute bottom-1.5 right-1.5 rounded-full bg-black/50 px-2 py-1 [&_*]:!text-white">
+                      <span className="pointer-events-none absolute bottom-1.5 right-1.5 rounded-full bg-black/50 px-2 py-1">
                         {meta}
                       </span>
                     )}
@@ -367,7 +384,7 @@ function MessageBubbleImpl({ msg, mine, isGroup, first, last, seen, highlighted,
                 ) : null}
                 {sending && msg._progress !== undefined && (
                   <div
-                    className="mx-2 mb-1 mt-1 h-1 overflow-hidden rounded-full bg-white/25"
+                    className="mx-2 mb-1 mt-1 h-1 overflow-hidden rounded-full bg-on-brand/25"
                     role="progressbar"
                     aria-valuenow={Math.round((msg._progress ?? 0) * 100)}
                     aria-valuemin={0}
@@ -375,7 +392,7 @@ function MessageBubbleImpl({ msg, mine, isGroup, first, last, seen, highlighted,
                     aria-label="Uploading"
                   >
                     <div
-                      className="h-full rounded-full bg-white transition-[width] duration-200"
+                      className="h-full rounded-full bg-on-brand transition-[width] duration-200"
                       style={{ width: `${Math.max(4, (msg._progress ?? 0) * 100)}%` }}
                     />
                   </div>
@@ -520,7 +537,7 @@ function MessageBubbleImpl({ msg, mine, isGroup, first, last, seen, highlighted,
 
       {/* touch: long-press action sheet */}
       <Modal open={sheetOpen} onClose={() => setSheetOpen(false)} size="sm" bare>
-        <div className="px-3 pb-4 pb-safe">
+        <div className="px-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
           {canReact && (
             <div className="mb-2 flex items-center justify-between rounded-2xl bg-surface-2 p-1.5">
               {QUICK_REACTIONS.map((e) => (

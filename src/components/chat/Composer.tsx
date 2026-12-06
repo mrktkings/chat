@@ -306,7 +306,7 @@ export function Composer({
                   </div>
                 ) : (
                   <div className="flex h-20 w-44 items-center gap-2 rounded-xl bg-surface-2 p-2.5 ring-1 ring-line">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-text">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-sky-500/12 text-sky-600 dark:bg-sky-400/15 dark:text-sky-300">
                       <Icon className="size-5" aria-hidden="true" />
                     </span>
                     <span className="min-w-0">

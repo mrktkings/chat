@@ -3,29 +3,42 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0f0f11" />
-    <meta name="description" content="Your team's private chat, file sharing and feed." />
-    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content="Phone ⇄ work laptop. Share files, chat with colleagues and post updates. No WhatsApp needed." />
+    <meta name="color-scheme" content="light dark" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-    <meta name="apple-mobile-web-app-title" content="Free Chat" />
-    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="SayHlo" />
+    <meta name="application-name" content="SayHlo" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <title>Free Chat</title>
+    <!-- link previews (WhatsApp, Teams, Slack, LinkedIn …) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="SayHlo" />
+    <meta property="og:title" content="SayHlo · Phone ⇄ work laptop" />
+    <meta property="og:description" content="Files, chats and updates. No WhatsApp needed." />
+    <meta property="og:url" content="https://sayhlo.app/" />
+    <meta property="og:image" content="https://sayhlo.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>SayHlo</title>
     <script>
       // apply the saved theme before the first paint (no white flash)
       (function () {
         try {
-          // dark unless the person picked light, or "auto" on a light device
+          // light unless the person picked dark, or "auto" on a dark device
           var p = localStorage.getItem('fc-theme');
-          var dark = p !== 'light' && !(p === 'system' && window.matchMedia('(prefers-color-scheme: light)').matches);
+          var dark = p === 'dark' || (p === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
           if (dark) document.documentElement.classList.add('dark');
-          // accent colour picked in Settings → Appearance (violet is the default)
+          var tc = document.querySelector('meta[name="theme-color"]');
+          if (tc) tc.setAttribute('content', dark ? '#131624' : '#ffffff');
+          // accent colour picked in Settings → Appearance (black is the default)
           var a = localStorage.getItem('fc-accent');
-          if (a === 'blue' || a === 'green' || a === 'pink' || a === 'orange') document.documentElement.setAttribute('data-accent', a);
+          if (a === 'teal' || a === 'green' || a === 'coral' || a === 'pink') document.documentElement.setAttribute('data-accent', a);
         } catch (e) {}
       })();
     </script>

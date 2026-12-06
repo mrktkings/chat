@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, Pin, X } from 'lucide-react';
 import { formatDayLabel, sameDay, tsKey } from '../../lib/time';
-import { cn, firstName } from '../../lib/utils';
+import { firstName } from '../../lib/utils';
 import { myId } from '../../stores/auth';
 import { ensureMessage, loadOlder, pinMessage, previewOf, typingUserIds, useChat } from '../../stores/chat';
 import { profileName, useTeam } from '../../stores/team';
@@ -10,7 +10,7 @@ import type { Conversation, Message } from '../../types';
 import { IconButton, Spinner } from '../ui';
 import { ChatWallpaper, ChatsArt } from '../art';
 import { useLook } from '../../lib/theme';
-import { MessageBubble } from './MessageBubble';
+import { MessageBubble, type Receipt } from './MessageBubble';
 
 type Row =
   | { type: 'day'; key: string; label: string }
@@ -53,13 +53,28 @@ export function MessageList({ conv, onReply, onEdit }: { conv: Conversation; onR
   const prevLast = useRef<string | null>(null);
   const anchor = useRef<{ height: number; top: number } | null>(null);
 
-  // everyone else's read position -> "seen" ticks on my messages
-  const othersReadKey = useMemo(() => {
+  // how far everyone else has got: received -> two ticks, read -> two blue ticks on my messages.
+  // In a group that means everyone who has joined (not open invites) and still has an account.
+  const receipts = useMemo(() => {
     if (!members) return null;
-    const others = members.filter((m) => m.user_id !== me);
-    if (others.length === 0) return null;
-    return Math.min(...others.map((m) => tsKey(m.last_read_at)));
-  }, [members, me]);
+    let read = Infinity;
+    let delivered = Infinity;
+    for (const m of members) {
+      if (m.user_id === me || profiles[m.user_id]?.active === false) continue;
+      if (conv.type === 'group' && m.state !== 'active') continue;
+      const r = tsKey(m.last_read_at);
+      read = Math.min(read, r);
+      delivered = Math.min(delivered, Math.max(r, tsKey(m.last_delivered_at)));
+    }
+    // nobody else here (e.g. "My files"): it stays at one tick
+    return read === Infinity ? { read: 0, delivered: 0 } : { read, delivered };
+  }, [members, me, profiles, conv.type]);
+
+  const receiptFor = (m: Message): Receipt | undefined => {
+    if (m.sender_id !== me || m._status || !receipts) return undefined;
+    const t = m._t ?? 0;
+    return t <= receipts.read ? 'seen' : t <= receipts.delivered ? 'delivered' : 'sent';
+  };
 
   const rows = useMemo<Row[]>(() => {
     const out: Row[] = [];
@@ -200,13 +215,13 @@ export function MessageList({ conv, onReply, onEdit }: { conv: Conversation; onR
   const canAct = conv.can_send && conv.my_state === 'active';
 
   return (
-    <div className="relative min-h-0 flex-1">
+    <div className="relative flex min-h-0 flex-1 flex-col">
       <ChatWallpaper kind={wallpaper} />
       {pinnedId && <PinnedBar conv={conv} messageId={pinnedId} onJump={jumpTo} />}
       <div
         ref={scrollRef}
         onScroll={onScroll}
-        className="relative h-full overflow-y-auto overscroll-contain scroll-thin"
+        className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-thin"
         aria-label="Messages"
         role="log"
         aria-live="polite"
@@ -214,7 +229,7 @@ export function MessageList({ conv, onReply, onEdit }: { conv: Conversation; onR
       >
         <div
           ref={contentRef}
-          className={cn('mx-auto flex min-h-full w-full max-w-[920px] flex-col justify-end pb-3', pinnedId ? 'pt-[68px]' : 'pt-2')}
+          className="mx-auto flex min-h-full w-full max-w-[920px] flex-col justify-end pb-3 pt-2"
         >
           <div ref={topRef} aria-hidden="true" className="h-px" />
           {messages === undefined ? (
@@ -247,7 +262,7 @@ export function MessageList({ conv, onReply, onEdit }: { conv: Conversation; onR
               {rows.map((r) =>
                 r.type === 'day' ? (
                   <div key={r.key} className="sticky top-2 z-[2] my-3 flex justify-center">
-                    <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-medium text-ink-3">{r.label}</span>
+                    <span className="rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-2 shadow-soft">{r.label}</span>
                   </div>
                 ) : r.type === 'unread' ? (
                   <div key={r.key} data-unread-divider className="my-3 flex items-center gap-3 px-5">
@@ -265,7 +280,7 @@ export function MessageList({ conv, onReply, onEdit }: { conv: Conversation; onR
                     isGroup={conv.type === 'group'}
                     first={r.first}
                     last={r.last}
-                    seen={othersReadKey !== null && (r.msg._t ?? 0) <= othersReadKey}
+                    receipt={receiptFor(r.msg)}
                     highlighted={highlight === r.msg.id}
                     canAct={canAct}
                     pinned={pinnedId === r.msg.id}
@@ -277,7 +292,7 @@ export function MessageList({ conv, onReply, onEdit }: { conv: Conversation; onR
               )}
               {typingText && (
                 <div className="mt-3 flex items-center gap-2 px-5" aria-live="polite">
-                  <span className="flex items-center gap-1 rounded-full bg-bubble-in px-3 py-2.5 shadow-soft">
+                  <span className="flex items-center gap-1 rounded-full bg-bubble-in px-3 py-2.5 shadow-bubble">
                     {[0, 1, 2].map((i) => (
                       <span key={i} className="size-1.5 animate-typing rounded-full bg-ink-3" style={{ animationDelay: `${i * 0.15}s` }} />
                     ))}
@@ -300,7 +315,7 @@ export function MessageList({ conv, onReply, onEdit }: { conv: Conversation; onR
           className="absolute bottom-4 right-4 flex h-11 animate-pop-in items-center gap-2 rounded-full border border-line bg-surface px-3.5 text-sm font-semibold text-ink shadow-pop"
           aria-label="Scroll to latest messages"
         >
-          {newBelow > 0 && <span className="text-brand-text">{newBelow} new</span>}
+          {newBelow > 0 && <span>{newBelow} new</span>}
           <ArrowDown className="size-5" aria-hidden="true" />
         </button>
       )}
@@ -317,16 +332,19 @@ function PinnedBar({ conv, messageId, onJump }: { conv: Conversation; messageId:
   const by = conv.pinned_by ? (conv.pinned_by === myId() ? 'you' : profileName(conv.pinned_by)) : null;
 
   return (
-    <div className="absolute inset-x-0 top-0 z-[3] px-2 pt-2 sm:px-4">
-      <div className="mx-auto flex max-w-[880px] items-center gap-1 rounded-xl border border-line bg-surface py-1 pl-1 pr-1">
+    <div className="relative z-[3] shrink-0 border-b border-line bg-surface">
+      <div className="mx-auto flex max-w-[920px] items-center gap-1 px-2 py-1 sm:px-4">
         <button
           type="button"
           onClick={() => onJump(messageId)}
-          className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-surface-2"
+          className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-surface-2"
         >
-          <Pin className="ml-1 size-4 shrink-0 rotate-45 text-ink-3" aria-hidden="true" />
+          <span className="h-8 w-[3px] shrink-0 rounded-full bg-brand" aria-hidden="true" />
           <span className="min-w-0">
-            <span className="block text-xs font-semibold text-ink-2">Pinned{by ? ` by ${by}` : ''}</span>
+            <span className="flex items-center gap-1 text-xs font-semibold text-ink">
+              <Pin className="size-3 rotate-45" aria-hidden="true" />
+              Pinned{by ? ` by ${by}` : ''}
+            </span>
             <span className="block truncate text-[13px] text-ink-2">{msg ? previewOf(msg).text : 'Loading…'}</span>
           </span>
         </button>

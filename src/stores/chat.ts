@@ -9,7 +9,7 @@ import { appIsVisible, uuid } from '../lib/utils';
 import { BUCKETS } from '../lib/config';
 import { avatarUrl, copyObject, removeObjects, setLocalPreview, uploadMany, uploadObject, type UploadJob } from '../lib/storage';
 import { prepareAvatar, type PreparedFile } from '../lib/media';
-import { playPing, showDesktopNotification } from '../lib/notify';
+import { announceMessage, announceNotice, clearNotifications, notificationText, requestPush } from '../lib/notify';
 
 interface ChatState {
   conversations: Record<string, Conversation>;
@@ -47,6 +47,9 @@ const pendingFiles = new Map<string, PreparedFile[]>();
 
 onSignOut(() => {
   pendingFiles.clear();
+  readUpTo.clear();
+  readRetries.clear();
+  serverLastAt.clear();
   set(initialState());
 });
 
@@ -166,9 +169,18 @@ export function loadConversations(): Promise<void> {
         const { data, error } = await supabase.rpc('my_conversations');
         if (error) throw error;
         const active = get().activeId;
+        const visible = appIsVisible();
         const map: Record<string, Conversation> = {};
+        const unsaved: string[] = [];
         for (const c of (data ?? []) as Conversation[]) {
           const request = c.my_state === 'pending';
+          const onScreen = c.id === active && visible;
+          noteServerTime(c.id, c.last_message_at);
+          // read here, but the server hadn't saved it when it answered (or saving failed)
+          const readLocally = readHere(c.id, c.last_message_at);
+          if (!request && c.unread_count > 0 && (onScreen || (readLocally && !readSaving.has(c.id) && !markTimers.has(c.id)))) {
+            unsaved.push(c.id);
+          }
           map[c.id] = {
             ...c,
             member_ids: c.member_ids ?? [],
@@ -176,10 +188,16 @@ export function loadConversations(): Promise<void> {
             my_state: c.my_state ?? 'active',
             can_send: c.can_send ?? true,
             // requests keep their count until they're answered
-            unread_count: c.id === active && appIsVisible() && !request ? 0 : c.unread_count,
+            unread_count: !request && (onScreen || readLocally) ? 0 : c.unread_count,
           };
         }
         set({ conversations: map, loaded: true, loadError: null });
+        for (const id of unsaved) markRead(id);
+        // the database only reports this column once it has delivery receipts
+        const rows = Object.values(map);
+        if (rows.length) deliverySupported = rows[0].last_delivered_at !== undefined;
+        // anything that arrived while this app was closed or offline has now reached me
+        if (rows.some((c) => c.last_delivered_at && tsKey(c.last_message_at) > tsKey(c.last_delivered_at))) markDelivered();
       } while (convReloadAgain);
     } catch (e) {
       set({ loaded: true, loadError: errorMessage(e, 'Could not load chats') });
@@ -202,6 +220,8 @@ export function setActiveConversation(convId: string | null) {
 
 export async function openConversation(convId: string) {
   set({ activeId: convId });
+  // members carry the read/delivered positions: load them alongside the messages so ticks are right at once
+  void loadMembers(convId);
   const cached = get().messages[convId];
   try {
     if (cached && cached.some((m) => !m._status)) await fetchNewer(convId);
@@ -209,7 +229,6 @@ export async function openConversation(convId: string) {
   } catch (e) {
     toastError(e, 'Could not load messages');
   }
-  void loadMembers(convId);
   if (get().activeId === convId && appIsVisible()) markRead(convId);
 }
 
@@ -298,20 +317,97 @@ export async function ensureMessage(id: string) {
 /* ------------------------------------------------------------------ */
 
 const markTimers = new Map<string, ReturnType<typeof setTimeout>>();
+/**
+ * Chats read on this device, up to the newest message seen (tsKey). Until the server has saved
+ * the read, a chat list loaded from the server still counts those messages: this keeps them read.
+ */
+const readUpTo = new Map<string, number>();
+const readSaving = new Set<string>();
+const readRetries = new Map<string, number>();
+/**
+ * Newest message time per chat as the server reported it (chat list or a live message). Unlike
+ * conversation.last_message_at it never holds this device's clock (a message still sending).
+ */
+const serverLastAt = new Map<string, number>();
 
-export function markRead(convId: string) {
-  const c = get().conversations[convId];
-  if (c?.my_state === 'pending') return; // looking at a request sends no read receipt
-  if (c && c.unread_count) patchConversation(convId, { unread_count: 0 });
+function noteServerTime(convId: string, iso: string | null | undefined) {
+  const t = tsKey(iso);
+  if (t > (serverLastAt.get(convId) ?? 0)) serverLastAt.set(convId, t);
+}
+
+function newestKnown(convId: string): number {
+  let newest = serverLastAt.get(convId) ?? 0;
+  const list = get().messages[convId];
+  if (list) {
+    for (let i = list.length - 1; i >= 0; i--) {
+      if (list[i]._status) continue; // not on the server yet: its time is this device's clock
+      newest = Math.max(newest, tsKey(list[i].created_at));
+      break;
+    }
+  }
+  return newest;
+}
+
+/** true when everything up to this message time was already read on this device */
+function readHere(convId: string, ts: string | null | undefined): boolean {
+  const mark = readUpTo.get(convId);
+  return mark !== undefined && tsKey(ts) <= mark;
+}
+
+function saveRead(convId: string) {
   const t = markTimers.get(convId);
   if (t) clearTimeout(t);
   markTimers.set(
     convId,
     setTimeout(() => {
       markTimers.delete(convId);
-      void supabase.rpc('mark_read', { p_conv: convId });
+      readSaving.add(convId);
+      void supabase.rpc('mark_read', { p_conv: convId }).then(({ error }) => {
+        readSaving.delete(convId);
+        if (!error) {
+          readRetries.delete(convId);
+          return;
+        }
+        // not saved: the badge would come back on the next refresh, so try again
+        console.warn('[free-chat] could not save that the chat was read:', error.message);
+        const n = (readRetries.get(convId) ?? 0) + 1;
+        readRetries.set(convId, n);
+        if (n > 5) return;
+        setTimeout(() => {
+          // still signed in and still in this chat
+          if (readUpTo.has(convId) && get().conversations[convId]) saveRead(convId);
+        }, Math.min(30_000, 2000 * 2 ** (n - 1)));
+      });
     }, 350),
   );
+}
+
+export function markRead(convId: string) {
+  void clearNotifications(convId);
+  const c = get().conversations[convId];
+  if (c?.my_state === 'pending') return; // looking at a request sends no read receipt
+  readUpTo.set(convId, Math.max(readUpTo.get(convId) ?? 0, newestKnown(convId)));
+  readRetries.delete(convId);
+  if (c && c.unread_count) patchConversation(convId, { unread_count: 0 });
+  saveRead(convId);
+}
+
+/* delivery receipts: tell senders their messages reached my app (double ticks) */
+
+let deliverySupported = true;
+let deliverTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** Mark every chat as received up to its newest message. Batched: a burst of messages makes one call. */
+function markDelivered() {
+  if (!deliverySupported || deliverTimer) return;
+  deliverTimer = setTimeout(() => {
+    deliverTimer = null;
+    void supabase.rpc('mark_delivered', { p_conv: null }).then(({ error }) => {
+      if (!error) return;
+      // the database has not been updated for delivery receipts yet
+      if (error.code === 'PGRST202' || error.code === '42883') deliverySupported = false;
+    });
+  }, 300);
 }
 
 async function updateMyMembership(convId: string, patch: { muted?: boolean; pinned?: boolean }) {
@@ -406,6 +502,7 @@ async function deliver(msg: Message) {
         if (again.data) {
           pendingFiles.delete(msg.id);
           ingest(msg.conversation_id, [again.data as Message]);
+          alertOthers(msg.conversation_id, msg.id); // fc-push ignores it if it went out already
           return;
         }
       }
@@ -413,9 +510,17 @@ async function deliver(msg: Message) {
     }
     pendingFiles.delete(msg.id);
     ingest(msg.conversation_id, [data as Message]);
+    alertOthers(msg.conversation_id, msg.id);
   } catch (e) {
     patchMessage(msg.conversation_id, msg.id, { _status: 'failed', _error: sendError(e) });
   }
+}
+
+/** Push notifications for the others in the chat, for when their app is closed. */
+function alertOthers(convId: string, messageId: string) {
+  const c = get().conversations[convId];
+  if (c && c.member_ids.length < 2) return; // "My files"
+  requestPush(messageId);
 }
 
 /** Turn "row-level security" style errors into something people understand. */
@@ -593,6 +698,7 @@ export async function forwardMessage(msg: Message, targetIds: string[]): Promise
     if (error) throw new Error(sendError(error));
     ingest(target, [data as Message]);
     bumpConversation(normalize(data as Message));
+    alertOthers(target, (data as Message).id);
     sent += 1;
   }
   return sent;
@@ -613,6 +719,61 @@ export async function openDirectWith(userId: string): Promise<string> {
   if (error) throw error;
   await loadConversations();
   return data as string;
+}
+
+/* "My files": a group with only you in it, for moving files between your phone and laptop */
+
+export const MY_FILES_TITLE = 'My files';
+const MY_FILES_NOTE = 'Only you can see this. Send files here from your phone and open them on your laptop, or the other way round.';
+
+/** Your own space ("You" in the chat list): a group with only you in it. */
+export function isSelfSpace(c: Conversation | undefined, me: string | null = myId()): boolean {
+  return Boolean(
+    c &&
+      me &&
+      c.type === 'group' &&
+      c.created_by === me &&
+      c.my_state === 'active' &&
+      c.member_ids.length === 1 &&
+      c.member_ids[0] === me &&
+      (c.description === MY_FILES_NOTE || c.title === MY_FILES_TITLE),
+  );
+}
+
+export function findMyFiles(): Conversation | undefined {
+  const me = myId();
+  if (!me) return undefined;
+  return Object.values(get().conversations).find((c) => isSelfSpace(c, me));
+}
+
+let myFilesOpening: Promise<string> | null = null;
+
+/** Open your "My files" space, creating it the first time (on whichever device you use first). */
+export function openMyFiles(): Promise<string> {
+  myFilesOpening ??= (async () => {
+    try {
+      let existing = get().loaded && !get().loadError ? findMyFiles() : undefined;
+      if (!existing) {
+        // the list may be the copy saved on this device: ask the server before creating a second one
+        await loadConversations();
+        if (get().loadError) throw new Error(get().loadError ?? 'Could not load chats');
+        existing = findMyFiles();
+      }
+      if (existing) return existing.id;
+      const { data, error } = await supabase.rpc('create_group', {
+        p_title: MY_FILES_TITLE,
+        p_member_ids: [],
+        p_description: MY_FILES_NOTE,
+        p_avatar_path: null,
+      });
+      if (error) throw error;
+      await loadConversations();
+      return data as string;
+    } finally {
+      myFilesOpening = null;
+    }
+  })();
+  return myFilesOpening;
 }
 
 export async function uploadGroupPhoto(file: File): Promise<string> {
@@ -705,23 +866,28 @@ function notifyRequest(conv: Conversation) {
   const from = profileName(conv.invited_by);
   const text = conv.type === 'group' ? `${from} invited you to ${conv.title ?? 'a group'}` : `${from} sent you a message request`;
   toast(text);
-  if (!appIsVisible()) {
-    void showDesktopNotification({ title: 'New request', body: text, url: `/chats/${conv.id}`, tag: `req-${conv.id}` });
-  }
+  announceNotice({
+    tag: `req-${conv.id}`,
+    title: conv.type === 'group' ? 'Group invite' : 'Message request',
+    body: text,
+    url: `/chats/${conv.id}`,
+    icon: avatarUrl(useTeam.getState().profiles[conv.invited_by ?? '']?.avatar_path),
+  });
 }
 
 function notifyIncoming(row: Message, conv: Conversation | undefined) {
-  if (row.kind === 'system') return;
-  playPing();
-  if (appIsVisible()) return;
+  if (row.kind === 'system' || row.deleted_at) return;
   const sender = useTeam.getState().profiles[row.sender_id ?? ''];
   const senderName = sender?.full_name ?? profileName(row.sender_id);
-  const title = conv?.type === 'group' ? `${senderName} · ${conv.title ?? 'Group'}` : senderName;
-  void showDesktopNotification({
-    title,
-    body: previewOf(row).text,
-    url: `/chats/${row.conversation_id}`,
-    tag: row.conversation_id,
+  const group = conv?.type === 'group';
+  announceMessage({
+    conv: row.conversation_id,
+    id: row.id,
+    chat: group ? conv?.title || 'Group' : senderName,
+    sender: senderName,
+    senderId: row.sender_id,
+    group,
+    text: notificationText(row),
     icon: avatarUrl(sender?.avatar_path),
   });
 }
@@ -741,18 +907,23 @@ export function handleMessageInsert(raw: Message) {
     if (!mine) notifyIncoming(row, undefined);
     return;
   }
+  // already in the chat list (the server counted it) or already read on this device
+  const known = tsKey(row.created_at) <= (serverLastAt.get(convId) ?? 0) || readHere(convId, row.created_at);
+  noteServerTime(convId, row.created_at);
   bumpConversation(row);
-  if (mine || row.kind === 'system') return;
+  if (mine || row.kind === 'system' || known) return;
   if (conv.my_state === 'pending') {
-    // a message request: counted, but no sound and no read receipt
+    // a message request: counted, but no sound and no read receipt (it did reach me, though)
     patchConversation(convId, { unread_count: (get().conversations[convId]?.unread_count ?? 0) + 1 });
+    markDelivered();
     notifyRequest(conv);
     return;
   }
   const viewing = s.activeId === convId && appIsVisible();
   if (viewing) {
-    markRead(convId);
+    markRead(convId); // also counts as delivered
   } else {
+    markDelivered();
     patchConversation(convId, { unread_count: (get().conversations[convId]?.unread_count ?? 0) + 1 });
     if (!conv.muted) notifyIncoming(row, conv);
   }
@@ -836,10 +1007,14 @@ export function handleMemberEvent(type: 'INSERT' | 'UPDATE' | 'DELETE', row: Par
     if (row.muted !== undefined) patch.muted = row.muted;
     if (row.pinned !== undefined) patch.pinned = row.pinned;
     if (row.role) patch.my_role = row.role;
+    if (row.last_delivered_at) patch.last_delivered_at = row.last_delivered_at;
     if (row.last_read_at) {
       patch.last_read_at = row.last_read_at;
       // read on another device
-      if (tsKey(row.last_read_at) >= tsKey(conv.last_message_at)) patch.unread_count = 0;
+      if (tsKey(row.last_read_at) >= tsKey(conv.last_message_at)) {
+        patch.unread_count = 0;
+        void clearNotifications(convId);
+      }
     }
     patchConversation(convId, patch);
   }

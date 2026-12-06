@@ -1,4 +1,4 @@
-// Free Chat — sign-up endpoint (Supabase Edge Function).
+// SayHlo — sign-up endpoint (Supabase Edge Function).
 //
 // Creates a confirmed auth user that logs in with USERNAME + PASSWORD
 // (no real email needed, no confirmation emails are sent) and the matching

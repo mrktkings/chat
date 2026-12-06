@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>SayHlo · device preview</title>
+    <!--
+      Dev-only: the UI preview (/demo.html) in several screen sizes at once.
+      /src/dev/devices.html#/chats       route shown in every frame
+      ?theme=dark                         passed on to the frames
+      ?only=phone                         one device (phone | small | tablet | laptop)
+    -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #d9dbe4;
+        font: 12px/1.3 system-ui, sans-serif;
+        color: #333;
+      }
+      body {
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 22px;
+        padding: 8px 12px;
+        box-sizing: border-box;
+        overflow: auto;
+      }
+      figure {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      figcaption {
+        font-weight: 600;
+      }
+      .box {
+        overflow: hidden;
+        border-radius: 14px;
+        box-shadow: 0 6px 24px -8px rgb(0 0 0 / 0.35);
+        background: #fff;
+      }
+      iframe {
+        border: 0;
+        display: block;
+        transform-origin: 0 0;
+      }
+    </style>
+  </head>
+  <body>
+    <script>
+      const DEVICES = {
+        phone: { label: 'Phone 390×844', w: 390, h: 844, s: 0.83 },
+        small: { label: 'Small phone 360×640', w: 360, h: 640, s: 1 },
+        tablet: { label: 'Tablet 820×1180', w: 820, h: 1180, s: 0.59 },
+        laptop: { label: 'Laptop 1280×800', w: 1280, h: 800, s: 0.86 },
+      };
+      const params = new URLSearchParams(location.search);
+      const route = location.hash || '#/home';
+      const theme = params.get('theme');
+      const only = params.get('only');
+      const list = only ? only.split(',') : ['phone', 'small', 'tablet'];
+      for (const key of list) {
+        const d = DEVICES[key];
+        if (!d) continue;
+        const fig = document.createElement('figure');
+        const cap = document.createElement('figcaption');
+        cap.textContent = d.label;
+        const box = document.createElement('div');
+        box.className = 'box';
+        box.style.width = d.w * d.s + 'px';
+        box.style.height = d.h * d.s + 'px';
+        const frame = document.createElement('iframe');
+        frame.name = key;
+        frame.width = d.w;
+        frame.height = d.h;
+        frame.style.transform = `scale(${d.s})`;
+        frame.src = `/demo.html${theme ? `?theme=${theme}` : ''}${route}`;
+        box.append(frame);
+        fig.append(cap, box);
+        document.body.append(fig);
+      }
+      // keep every frame on the route in the address bar
+      window.addEventListener('hashchange', () => location.reload());
+    </script>
+  </body>
+</html>
