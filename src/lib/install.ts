@@ -10,7 +10,10 @@ export const useInstall = create<{ event: BeforeInstallPromptEvent | null }>(() 
 
 export function initInstallPrompt() {
   window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
+    // Only Chrome on Android shows its own install bar, which would double up with our Install
+    // button. Elsewhere there is nothing to suppress, and preventing it only makes Chrome log
+    // "Banner not shown" on every load. The kept event works for prompt() either way.
+    if (/android/i.test(navigator.userAgent)) e.preventDefault();
     useInstall.setState({ event: e as BeforeInstallPromptEvent });
   });
   window.addEventListener('appinstalled', () => useInstall.setState({ event: null }));

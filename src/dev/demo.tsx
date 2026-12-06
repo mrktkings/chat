@@ -9,6 +9,7 @@
  *   /demo.html?theme=dark       force the dark theme (without saving it)
  *   /demo.html?signedout        the sign-in page
  */
+import '../lib/console'; // first: runs before React loads
 import { createRoot } from 'react-dom/client';
 import { HashRouter } from 'react-router';
 import '../index.css';

@@ -16,7 +16,6 @@ import {
   MessageCircle,
   MessageCirclePlus,
   MessagesSquare,
-  MonitorSmartphone,
   Newspaper,
   PenSquare,
   Pin,
@@ -142,31 +141,32 @@ export default function HomePage() {
   const features: Array<{
     icon: LucideIcon;
     title: string;
+    /** the icon's colour */
     tone: string;
     onClick: () => void;
   }> = [
     {
-      icon: MonitorSmartphone,
+      icon: FolderOpen,
       title: "My files",
-      tone: "from-sky-400 to-blue-600",
+      tone: "text-blue-600 dark:text-sky-400",
       onClick: () => void goMyFiles(),
     },
     {
       icon: MessagesSquare,
       title: "Chat",
-      tone: "from-emerald-400 to-green-600",
+      tone: "text-emerald-600 dark:text-emerald-400",
       onClick: () => setNewChat("chat"),
     },
     {
       icon: Users,
       title: "Groups",
-      tone: "from-amber-400 to-orange-500",
+      tone: "text-orange-500 dark:text-amber-400",
       onClick: () => setNewChat("group"),
     },
     {
       icon: Newspaper,
       title: "Feed",
-      tone: "from-pink-400 to-rose-600",
+      tone: "text-rose-600 dark:text-pink-400",
       onClick: () => setComposer(true),
     },
   ];
@@ -222,7 +222,7 @@ export default function HomePage() {
             value={unread}
             to="/chats"
             icon={MessageCircle}
-            tone="bg-sky-500/12 text-sky-600 dark:bg-sky-400/15 dark:text-sky-300"
+            tone="text-sky-600 dark:text-sky-400"
           />
           <Stat
             label="Online now"
@@ -230,14 +230,14 @@ export default function HomePage() {
             to="/colleagues"
             live={online.length > 0}
             icon={Users}
-            tone="bg-emerald-500/12 text-emerald-600 dark:bg-emerald-400/15 dark:text-emerald-300"
+            tone="text-emerald-600 dark:text-emerald-400"
           />
           <Stat
             label="Posts today"
             value={postsToday}
             to="/feed"
             icon={Newspaper}
-            tone="bg-pink-500/12 text-pink-600 dark:bg-pink-400/15 dark:text-pink-300"
+            tone="text-pink-600 dark:text-pink-400"
           />
         </dl>
 
@@ -346,11 +346,14 @@ function FeatureTile({
       onClick={onClick}
       className="group flex w-full flex-col items-center gap-2 rounded-2xl border border-line bg-surface px-1.5 py-3.5 text-center transition-[translate,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-[0_12px_28px_-16px_rgb(0_0_0/0.35)] active:translate-y-0 sm:flex-row sm:gap-3 sm:px-4 sm:text-left"
     >
-      <span
-        className={`grid size-10 shrink-0 place-items-center rounded-xl bg-linear-to-br text-white shadow-[0_6px_16px_-8px_rgb(0_0_0/0.5)] transition-transform duration-300 ease-out group-hover:-rotate-6 group-hover:scale-110 ${tone}`}
-      >
-        <Icon className="size-5" aria-hidden="true" />
-      </span>
+      <Icon
+        className={cn(
+          "size-6 shrink-0 transition-transform duration-200 ease-out group-hover:scale-110",
+          tone,
+        )}
+        strokeWidth={1.75}
+        aria-hidden="true"
+      />
       <span className="min-w-0 truncate text-[13px] font-semibold text-ink sm:flex-1 sm:text-[15px]">
         {title}
       </span>
@@ -413,12 +416,11 @@ function Stat({
       to={to}
       className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2 sm:px-5"
     >
-      <span
+      <Icon
+        className={cn("hidden size-6 shrink-0 sm:block", tone)}
+        strokeWidth={1.75}
         aria-hidden="true"
-        className={`hidden size-10 shrink-0 place-items-center rounded-xl sm:grid ${tone}`}
-      >
-        <Icon className="size-5" />
-      </span>
+      />
       <div className="min-w-0">
         <dt className="flex items-center gap-1.5 truncate text-[13px] text-ink-3">
           {live && (
